@@ -1,0 +1,69 @@
+{% extends "layouts/auth_shell.html" %}
+
+{% block title %}Sign In — {{ org.name }}{% endblock %}
+
+{% block auth_content %}
+<div class="text-center mb-8">
+  <h1 class="text-2xl font-semibold text-white">Sign in to {{ org.name }}</h1>
+  <p class="text-sm text-gray-500 mt-2">Enter your credentials to continue</p>
+</div>
+
+{% if form.non_field_errors %}
+<div class="mb-6 p-4 rounded-xl bg-red-500/10 border border-red-500/20" role="alert">
+  {% for error in form.non_field_errors %}
+  <p class="text-sm text-red-400">{{ error }}</p>
+  {% endfor %}
+</div>
+{% elif form.errors %}
+<div class="mb-6 p-4 rounded-xl bg-red-500/10 border border-red-500/20" role="alert">
+  <p class="text-sm text-red-400">Invalid email or password.</p>
+</div>
+{% endif %}
+
+<form method="POST" class="space-y-5">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+
+  <div>
+    <label for="id_username" class="block text-sm font-medium text-gray-300 mb-1.5">Email</label>
+    <input type="email" name="username" id="id_username" required value="{{ form.username.value|default:'' }}"
+      autocomplete="email" placeholder="you@example.com" class="w-full px-4 py-3 rounded-xl text-sm text-gray-100
+                  bg-white/5 border border-white/10
+                  placeholder:text-gray-500
+                  focus-visible:outline-none focus-visible:border-violet-500/50
+                  focus-visible:shadow-[0_0_20px_rgba(124,58,237,0.15)]
+                  focus-visible:bg-white/[0.08]
+                  transition-all duration-300">
+  </div>
+
+  <div>
+    <label for="id_password" class="block text-sm font-medium text-gray-300 mb-1.5">Password</label>
+    <input type="password" name="password" id="id_password" required autocomplete="current-password"
+      placeholder="Enter your password" class="w-full px-4 py-3 rounded-xl text-sm text-gray-100
+                  bg-white/5 border border-white/10
+                  placeholder:text-gray-500
+                  focus-visible:outline-none focus-visible:border-violet-500/50
+                  focus-visible:shadow-[0_0_20px_rgba(124,58,237,0.15)]
+                  focus-visible:bg-white/[0.08]
+                  transition-all duration-300">
+  </div>
+
+  <button type="submit" class="w-full px-5 py-2.5 rounded-xl font-medium text-sm text-white
+                 bg-gradient-to-r from-violet-600 to-blue-500
+                 hover:shadow-[0_0_30px_rgba(124,58,237,0.4)]
+                 hover:from-violet-500 hover:to-blue-400
+                 active:scale-[0.98]
+                 transition-all duration-300">
+    Sign in
+  </button>
+</form>
+
+<p class="text-center text-sm text-gray-500 mt-4">
+  <a href="{% url 'password_reset' %}" class="text-violet-400 hover:text-violet-300 transition-colors">Forgot your password?</a>
+</p>
+
+<p class="text-center text-sm text-gray-500 mt-3">
+  Need an account?
+  <a href="{% url 'workspace_signup' slug=slug %}" class="text-violet-400 hover:text-violet-300 transition-colors">Sign up</a>
+</p>
+{% endblock %}

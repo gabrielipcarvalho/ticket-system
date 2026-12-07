@@ -1,0 +1,28 @@
+{% load ticket_tags %}
+{# Inline attachments for a comment — expects `comment`, `comment_attachments_map`, `ticket` in context #}
+{% with comment_id_str=comment.id|stringformat:"s" %}
+{% with ca_list=comment_attachments_map|dict_lookup:comment_id_str %}
+{% if ca_list %}
+<div class="mt-2 space-y-1">
+  {% for ca in ca_list %}
+  {% if ca.content_type|startswith:"image/" %}
+  <a href="{% url 'comment_attachment_download' ref=ticket.reference_number comment_id=comment.id attachment_id=ca.id %}"
+     class="inline-block cursor-pointer"
+     @click.prevent="$dispatch('open-image-modal', { src: $el.href, alt: '{{ ca.filename|escapejs }}' })">
+    <img src="{% url 'comment_attachment_download' ref=ticket.reference_number comment_id=comment.id attachment_id=ca.id %}"
+         alt="{{ ca.filename }}" class="max-h-32 max-w-48 rounded-lg border border-white/10 object-cover">
+  </a>
+  {% else %}
+  <a href="{% url 'comment_attachment_download' ref=ticket.reference_number comment_id=comment.id attachment_id=ca.id %}"
+     class="inline-flex items-center gap-1.5 text-xs text-gray-400 hover:text-gray-300 transition-colors">
+    <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M18.375 12.739l-7.693 7.693a4.5 4.5 0 01-6.364-6.364l10.94-10.94A3 3 0 1119.5 7.372L8.552 18.32m.009-.01l-.01.01m5.699-9.941l-7.81 7.81a1.5 1.5 0 002.112 2.13" />
+    </svg>
+    {{ ca.filename }} <span class="text-gray-500">({{ ca.size_bytes|filesizeformat }})</span>
+  </a>
+  {% endif %}
+  {% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+{% endwith %}

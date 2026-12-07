@@ -1,0 +1,13 @@
+{% extends "emails/_base_email.txt" %}
+{% block content %}New Suggestion Posted
+---------------------
+
+A new suggestion has been posted on the {{ brand.site_name }} Suggestion Board.
+
+Reference: {{ payload.ticket_reference }}
+Title: {{ payload.ticket_title }}
+Submitted by: {{ payload.requester_name }}{% if payload.organization_name %} ({{ payload.organization_name }}){% endif %}
+{% if payload.comment_body_preview %}
+Preview: {{ payload.comment_body_preview }}
+{% endif %}{% endblock %}
+{% block cta_link %}View suggestion: {{ payload.ticket_url }}{% endblock %}

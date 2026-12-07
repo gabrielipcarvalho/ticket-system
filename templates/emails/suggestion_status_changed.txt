@@ -1,0 +1,11 @@
+{% extends "emails/_base_email.txt" %}
+{% block content %}Suggestion Status Updated
+-------------------------
+
+A suggestion you voted on, commented on, or posted has changed status.
+
+Reference: {{ payload.ticket_reference }}
+Title: {{ payload.ticket_title }}
+Status: {{ payload.old_status }} -> {{ payload.new_status }}
+{% endblock %}
+{% block cta_link %}View suggestion: {{ payload.ticket_url }}{% endblock %}

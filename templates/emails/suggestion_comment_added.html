@@ -1,0 +1,42 @@
+{% extends "emails/_base_email.html" %}
+{% block preheader %}New comment on {{ payload.ticket_reference }} from {{ payload.comment_author_name }}{% endblock %}
+{% block content %}
+<h2 style="margin:0 0 16px; font-size:16px; font-weight:600; color:#ffffff;">New Comment on Suggestion</h2>
+<p style="margin:0 0 12px; font-size:14px; color:#9ca3af;">
+  A new comment has been posted on a suggestion you're following.
+</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
+<tr>
+<td style="padding:8px 0;">
+<span style="font-size:12px; color:#6b7280; text-transform:uppercase;">Reference</span><br>
+<span style="font-size:14px; color:#a78bfa; font-family:'Courier New', monospace;">{{ payload.ticket_reference }}</span>
+</td>
+</tr>
+<tr>
+<td style="padding:8px 0;">
+<span style="font-size:12px; color:#6b7280; text-transform:uppercase;">Suggestion</span><br>
+<span style="font-size:14px; color:#ffffff;">{{ payload.ticket_title }}</span>
+</td>
+</tr>
+<tr>
+<td style="padding:8px 0;">
+<span style="font-size:12px; color:#6b7280; text-transform:uppercase;">From</span><br>
+<span style="font-size:14px; color:#ffffff;">{{ payload.comment_author_name }}</span>
+</td>
+</tr>
+{% if payload.comment_body_preview %}
+<tr>
+<td style="padding:8px 0;">
+<span style="font-size:12px; color:#6b7280; text-transform:uppercase;">Preview</span><br>
+<span style="font-size:14px; color:#9ca3af;">{{ payload.comment_body_preview }}</span>
+</td>
+</tr>
+{% endif %}
+</table>
+{% endblock %}
+{% block cta_button %}
+<a href="{{ payload.ticket_url }}" target="_blank"
+   style="display:inline-block; padding:12px 24px; font-size:14px; font-weight:600; color:#ffffff; text-decoration:none;">
+  View Suggestion
+</a>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "emails/_base_email.txt" %}
+{% block content %}Ticket Created on Behalf
+-------------------------
+
+A ticket has been opened on behalf of your organization.
+
+Reference: {{ payload.ticket_reference }}
+Title: {{ payload.ticket_title }}
+Organization: {{ payload.organization_name }}
+{% endblock %}

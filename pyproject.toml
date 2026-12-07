@@ -1,0 +1,33 @@
+[project]
+name = "ticket-system"
+version = "1.0.0"
+description = "Multi-organization support ticket portal (Django, HTMX, Alpine.js)."
+license = "MIT"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "django>=5.2.8",
+    "pillow>=11.0.0",
+    "pydantic>=2.10.0",
+    "psycopg2-binary>=2.9.11",
+    "pytest>=9.0.1",
+    "pytest-django>=4.11.1",
+    "python-dotenv>=1.2.1",
+    "supabase>=2.24.0",
+    "gunicorn>=23.0.0",
+    "django-vite>=3.0.0",
+    "openai>=1.0",
+    "django-ratelimit>=4.1.0",
+    "markdown-it-py>=4.0.0",
+    "mdit-py-plugins>=0.5.0",
+    "nh3>=0.3.3",
+]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+pythonpath = ["."]
+testpaths = ["tickets/tests", "accounts/tests", "config/tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = "--reuse-db"

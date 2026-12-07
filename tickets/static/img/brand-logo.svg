@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Logo placeholder">
+  <!-- Placeholder logo. Replace this file (or set BRAND_LOGO_PATH / BRAND_FAVICON_PATH). -->
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8b5cf6"/>
+      <stop offset="1" stop-color="#3b82f6"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="14" fill="url(#g)"/>
+  <path d="M18 24a4 4 0 0 1 4-4h20a4 4 0 0 1 4 4v4a4 4 0 0 0 0 8v4a4 4 0 0 1-4 4H22a4 4 0 0 1-4-4v-4a4 4 0 0 0 0-8z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M26 32l4 4 8-8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

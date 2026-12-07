@@ -1,0 +1,54 @@
+{% extends "layouts/auth_shell.html" %}
+
+{% block title %}{{ org.name }} — {{ brand.site_name }}{% endblock %}
+
+{% block auth_content %}
+<div class="text-center mb-8">
+  <h1 class="text-2xl font-semibold text-white">Welcome to {{ org.name }}</h1>
+</div>
+
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+  <a href="{% url 'workspace_login' slug=slug %}"
+    class="block rounded-xl p-6 text-center
+           bg-white/5 border border-white/10
+           hover:bg-white/[0.08] hover:border-violet-500/30
+           hover:shadow-[0_0_20px_rgba(124,58,237,0.1)]
+           transition-all duration-300">
+    <div class="w-12 h-12 mx-auto mb-3 rounded-xl
+                bg-gradient-to-br from-violet-500/20 to-blue-500/20
+                flex items-center justify-center">
+      <svg class="w-6 h-6 text-violet-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"
+        aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round"
+          d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
+      </svg>
+    </div>
+    <p class="text-sm font-medium text-gray-200">Sign In</p>
+    <p class="text-xs text-gray-500 mt-1">Access your existing account</p>
+  </a>
+
+  <a href="{% url 'workspace_signup' slug=slug %}"
+    class="block rounded-xl p-6 text-center
+           bg-white/5 border border-white/10
+           hover:bg-white/[0.08] hover:border-violet-500/30
+           hover:shadow-[0_0_20px_rgba(124,58,237,0.1)]
+           transition-all duration-300">
+    <div class="w-12 h-12 mx-auto mb-3 rounded-xl
+                bg-gradient-to-br from-violet-500/20 to-blue-500/20
+                flex items-center justify-center">
+      <svg class="w-6 h-6 text-violet-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"
+        aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round"
+          d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+      </svg>
+    </div>
+    <p class="text-sm font-medium text-gray-200">Create Account</p>
+    <p class="text-xs text-gray-500 mt-1">New to {{ org.name }}? Get started</p>
+  </a>
+</div>
+
+<p class="text-center text-sm text-gray-500 mt-6">
+  Not your workspace?
+  <a href="{% url 'workspace_entry' %}" class="text-violet-400 hover:text-violet-300 transition-colors">Go back</a>
+</p>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "emails/_base_email.txt" %}
+{% block content %}New Comment on Suggestion
+-------------------------
+
+A new comment has been posted on a suggestion you're following.
+
+Reference: {{ payload.ticket_reference }}
+Suggestion: {{ payload.ticket_title }}
+From: {{ payload.comment_author_name }}
+{% if payload.comment_body_preview %}
+Preview: {{ payload.comment_body_preview }}
+{% endif %}{% endblock %}
+{% block cta_link %}View suggestion: {{ payload.ticket_url }}{% endblock %}

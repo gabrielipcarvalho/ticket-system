@@ -1,0 +1,904 @@
+{% extends "layouts/portal_shell.html" %}
+{% load ticket_tags dropdown_tags %}
+
+{% block title %}TK-{{ ticket.reference_number|stringformat:"08d" }} — {{ brand.site_name }}{% endblock %}
+
+{% block content %}
+<!-- Header section -->
+<section aria-label="Ticket header" class="mb-6">
+  <div class="mb-4">
+    {% if is_staff_role %}
+    <a href="{% url 'staff_tickets' %}" class="text-sm text-gray-400 hover:text-violet-400 transition-colors
+              focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500">
+      &larr; Back to Tickets
+    </a>
+    {% else %}
+    <a href="{% url 'ticket_list' %}" class="text-sm text-gray-400 hover:text-violet-400 transition-colors
+              focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500">
+      &larr; Back to Tickets
+    </a>
+    {% endif %}
+  </div>
+
+  <div class="flex flex-col sm:flex-row sm:items-center gap-3 mb-4">
+    <div class="flex flex-col gap-1">
+      <span class="text-sm font-mono text-violet-400">TK-{{ ticket.reference_number|stringformat:"08d" }}</span>
+      {% if ticket.service_line %}
+      <span
+        class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium w-fit {% if ticket.service_line == 'it_general' %}bg-cyan-500/10 text-cyan-400 border border-cyan-500/20{% else %}bg-violet-500/10 text-violet-400 border border-violet-500/20{% endif %}">{{ ticket.service_line|service_line_label }}</span>
+      {% endif %}
+    </div>
+    <div class="flex items-center gap-2">
+      <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium
+                   {% if ticket.resolution_type == 'cancelled' %}bg-gray-500/10 text-gray-400 border border-gray-500/20
+                   {% elif ticket.status == 'new' %}bg-blue-500/10 text-blue-400 border border-blue-500/20
+                   {% elif ticket.status == 'triaged' %}bg-violet-500/10 text-violet-400 border border-violet-500/20
+                   {% elif ticket.status == 'in_progress' %}bg-amber-500/10 text-amber-400 border border-amber-500/20
+                   {% elif ticket.status == 'resolved' %}bg-emerald-500/10 text-emerald-400 border border-emerald-500/20
+                   {% else %}bg-gray-500/10 text-gray-400 border border-gray-500/20
+                   {% endif %}">
+        {% if ticket.resolution_type == 'cancelled' %}Cancelled{% else %}{{ ticket.status|status_label }}{% endif %}
+      </span>
+      <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium
+                   {% if ticket.urgency == 'unset' %}bg-gray-500/10 text-gray-500 border border-gray-500/20
+                   {% elif ticket.urgency == 'low' %}bg-gray-500/10 text-gray-400 border border-gray-500/20
+                   {% elif ticket.urgency == 'medium' %}bg-blue-500/10 text-blue-400 border border-blue-500/20
+                   {% elif ticket.urgency == 'high' %}bg-amber-500/10 text-amber-400 border border-amber-500/20
+                   {% elif ticket.urgency == 'critical' %}bg-red-500/10 text-red-400 border border-red-500/20
+                   {% else %}bg-gray-500/10 text-gray-400 border border-gray-500/20
+                   {% endif %}">
+        {{ ticket.urgency|urgency_label }}
+      </span>
+    </div>
+  </div>
+
+  <h1 class="text-2xl font-semibold text-white">{{ ticket.title }}</h1>
+</section>
+
+{% block ticket_actions %}
+{% if is_staff %}
+<section aria-label="Staff actions" class="mb-6 relative z-10">
+  <div class="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 p-6 space-y-6">
+
+    <!-- Transition buttons -->
+    {% if valid_transitions %}
+    <div>
+      <h2 class="text-sm font-medium text-gray-500 uppercase tracking-wider mb-3">Transition</h2>
+      <div class="flex flex-wrap gap-2">
+        {% for action, target in valid_transitions.items %}
+        {% if action == 'cancel' %}
+        <form method="post" action="{% url 'ticket_transition' ref=ticket.reference_number %}">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="cancel">
+          <input type="hidden" name="ticket_updated_at" value="{{ ticket_updated_at }}">
+          <button type="submit" class="px-4 py-2 text-sm font-medium rounded-lg transition-all duration-150
+                         focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500
+                         bg-gray-600/20 text-gray-400 border border-gray-500/30 hover:bg-red-600/20 hover:text-red-300 hover:border-red-500/30"
+                  onclick="return confirm('Are you sure you want to cancel this ticket?')">
+            Cancel
+          </button>
+        </form>
+        {% elif action == 'resolve' %}
+        <div x-data="{ showNote: false }">
+          <form method="post" action="{% url 'ticket_transition' ref=ticket.reference_number %}">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="resolve">
+            <input type="hidden" name="ticket_updated_at" value="{{ ticket_updated_at }}">
+            <div class="flex items-center gap-2">
+              <button type="button" @click="showNote = !showNote"
+                class="px-4 py-2 text-sm font-medium rounded-lg transition-all duration-150
+                             focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500
+                             bg-emerald-600/20 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-600/30 hover:border-emerald-500/50"
+                :aria-expanded="showNote">
+                Resolve
+              </button>
+            </div>
+            <div x-show="showNote" x-transition class="mt-3 space-y-2" style="display: none;">
+              <label for="resolution-note" class="block text-xs text-gray-400">Resolution Summary (optional)</label>
+              <textarea id="resolution-note" name="resolution_note" rows="3"
+                placeholder="Briefly describe how this was resolved..."
+                class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-gray-200
+                               placeholder-gray-500 resize-y
+                               focus-visible:outline-none focus-visible:border-emerald-500/50
+                               focus-visible:shadow-[0_0_20px_rgba(52,211,153,0.15)] focus-visible:bg-white/[0.08]"></textarea>
+              <button type="submit"
+                class="px-4 py-2 text-sm font-medium rounded-lg transition-all duration-150
+                             bg-emerald-600/20 text-emerald-300 border border-emerald-500/30
+                             hover:bg-emerald-600/30 hover:border-emerald-500/50
+                             focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500">
+                Confirm Resolve
+              </button>
+            </div>
+          </form>
+        </div>
+        {% else %}
+        <form method="post" action="{% url 'ticket_transition' ref=ticket.reference_number %}">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="{{ action }}">
+          <input type="hidden" name="ticket_updated_at" value="{{ ticket_updated_at }}">
+          {% if action == 'start' and not ticket.assignee_name %}
+          <button type="submit" disabled title="Assign a staff member before starting work"
+            class="px-4 py-2 text-sm font-medium rounded-lg bg-gray-600/10 text-gray-500 border border-gray-500/20 cursor-not-allowed opacity-50">
+            {{ action|transition_label }}
+          </button>
+          {% else %}
+          <button type="submit" class="px-4 py-2 text-sm font-medium rounded-lg transition-all duration-150
+                         focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500
+                         {% if action == 'triage' or action == 'start' %}
+                         bg-violet-600/20 text-violet-300 border border-violet-500/30 hover:bg-violet-600/30 hover:border-violet-500/50
+                         {% elif action == 'reopen' or action == 'back_to_triage' %}
+                         bg-amber-600/20 text-amber-300 border border-amber-500/30 hover:bg-amber-600/30 hover:border-amber-500/50
+                         {% endif %}">
+            {{ action|transition_label }}
+          </button>
+          {% endif %}
+        </form>
+        {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Multi-assign picker -->
+    {% if ticket.status != "new" %}
+    {% include "partials/_assignee_picker.html" %}
+    {% else %}
+    <div>
+      <h2 class="text-sm font-medium text-gray-500 uppercase tracking-wider mb-3">Assignees</h2>
+      <p class="text-sm text-gray-400">Classify this ticket before assigning staff.</p>
+    </div>
+    {% endif %}
+
+    <!-- Separator -->
+    <div class="border-t border-white/10"></div>
+
+    <!-- Classify section -->
+    {% if not ticket.category or request.user.role == "admin" %}
+    <script id="category-tree-data" type="application/json">{{ category_tree_json|safe }}</script>
+    <div x-data="{
+        categoryTree: JSON.parse(document.getElementById('category-tree-data').textContent),
+        category: '{{ ticket.category|default:"" }}',
+        subcategory: '',
+        subcategoryDetail: '{{ ticket.subcategory_detail|default:"" }}',
+        initialSubcategory: '{{ ticket.subcategory|default:"" }}',
+        get subcategories() {
+            return this.categoryTree[this.category]?.subcategories || [];
+        },
+        init() {
+            this.$nextTick(() => { this.subcategory = this.initialSubcategory; });
+        }
+    }">
+      <h2 class="text-sm font-medium text-gray-500 uppercase tracking-wider mb-3">{% if ticket.category %}Reclassify{% else %}Classify{% endif %}</h2>
+      <form method="post" action="{% url 'ticket_classify' ref=ticket.reference_number %}" class="space-y-3">
+        {% csrf_token %}
+        <input type="hidden" name="ticket_updated_at" value="{{ ticket_updated_at }}">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="category-select" class="block text-xs text-gray-400 mb-1">Category</label>
+            {% include "partials/_dropdown.html" with name="category" id="category-select" choices=category_choices selected=ticket.category|default:"" placeholder="Select category" x_model="category" on_change="subcategory = ''" %}
+          </div>
+          <div>
+            <label for="subcategory-select" class="block text-xs text-gray-400 mb-1">Subcategory</label>
+            {% include "partials/_dropdown.html" with name="subcategory" id="subcategory-select" choices_expr="subcategories.map(s => [s.key, s.label])" selected=ticket.subcategory|default:"" placeholder="Select subcategory" x_model="subcategory" %}
+          </div>
+          <div>
+            <label for="urgency-select" class="block text-xs text-gray-400 mb-1">Urgency</label>
+            {% include "partials/_dropdown.html" with name="urgency" id="urgency-select" choices=urgency_choices|prepend_empty:"Auto-compute" selected=ticket.urgency|default:"" placeholder="Auto-compute" %}
+          </div>
+        </div>
+        <div x-show="subcategory === 'other'" x-transition>
+          <label for="subcategory-detail" class="block text-xs text-gray-400 mb-1">Please describe</label>
+          <input type="text" id="subcategory-detail" name="subcategory_detail" x-model="subcategoryDetail"
+            maxlength="200" placeholder="Describe the issue type..." class="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-gray-200
+                        focus-visible:outline-none focus-visible:border-violet-500/50 focus-visible:bg-white/[0.08]">
+        </div>
+        <div>
+          <button type="submit"
+            class="px-4 py-2 text-sm font-medium rounded-lg bg-violet-600/20 text-violet-300
+                         border border-violet-500/30 hover:bg-violet-600/30 hover:border-violet-500/50
+                         transition-all duration-150
+                         focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500">
+            Classify
+          </button>
+        </div>
+      </form>
+    </div>
+    {% else %}
+    <div>
+      <h2 class="text-sm font-medium text-gray-500 uppercase tracking-wider mb-3">Classification</h2>
+      <p class="text-sm text-gray-400">Classified as {{ ticket.category }}. Only admins can reclassify.</p>
+    </div>
+    {% endif %}
+
+  </div>
+</section>
+{% endif %}
+
+{% if ticket.status != 'resolved' and not is_staff %}
+{% if can_cancel_ticket %}
+<section aria-label="Cancel ticket" class="mb-6">
+  <form method="post" action="{% url 'ticket_transition' ref=ticket.reference_number %}">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="cancel">
+    <input type="hidden" name="ticket_updated_at" value="{{ ticket_updated_at }}">
+    <button type="submit" class="px-4 py-2 text-sm font-medium rounded-lg transition-all duration-150
+                   focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500
+                   bg-gray-600/20 text-gray-400 border border-gray-500/30 hover:bg-red-600/20 hover:text-red-300 hover:border-red-500/30"
+            onclick="return confirm('Are you sure you want to cancel this ticket?')">
+      Cancel Ticket
+    </button>
+  </form>
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}
+
+{% if ticket.opened_on_behalf %}
+<div class="mb-6 px-4 py-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-sm text-amber-400" role="status">
+  Opened by {{ ticket.requester_name }} on behalf of {{ ticket.organization_name }}
+</div>
+{% endif %}
+
+{% if client_responded_after_resolution %}
+<div class="mb-6 px-4 py-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-sm text-amber-300" role="alert">
+  <div class="flex items-center gap-2">
+    <svg class="w-5 h-5 text-amber-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"
+      aria-hidden="true">
+      <path stroke-linecap="round" stroke-linejoin="round"
+        d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126z" />
+    </svg>
+    <span>Client has responded after resolution — review needed</span>
+  </div>
+</div>
+{% endif %}
+
+<!-- Metadata section -->
+<section aria-label="Ticket metadata" class="mb-6">
+  <div class="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 p-6">
+    <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4">
+      <div>
+        <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Pathway</dt>
+        {% if is_staff %}
+        <dd class="mt-1" x-data="{ editing: false }">
+          <div x-show="!editing" class="flex items-center gap-2">
+            <span class="text-sm text-gray-200">{{ ticket.pathway|pathway_label }}</span>
+            <button @click="editing = true" type="button" class="text-xs text-violet-400 hover:text-violet-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500 rounded" aria-label="Change pathway">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"/></svg>
+            </button>
+          </div>
+          <form x-show="editing" x-cloak method="post" action="{% url 'ticket_change_pathway' ref=ticket.reference_number %}" class="flex items-center gap-2">
+            {% csrf_token %}
+            <input type="hidden" name="ticket_updated_at" value="{{ ticket.updated_at|date:'c' }}">
+            {% include "partials/_dropdown.html" with name="pathway" id="pathway-edit-select" choices=pathway_choices selected=ticket.pathway|default:"" width_class="w-auto min-w-[10rem]" %}
+            <button type="submit" class="text-xs bg-violet-600 hover:bg-violet-500 text-white px-2 py-1 rounded-lg transition-colors">Save</button>
+            <button @click="editing = false" type="button" class="text-xs text-gray-400 hover:text-gray-300 px-2 py-1">Cancel</button>
+          </form>
+        </dd>
+        {% else %}
+        <dd class="mt-1 text-sm text-gray-200">{{ ticket.pathway|pathway_label }}</dd>
+        {% endif %}
+      </div>
+      <div>
+        <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Category</dt>
+        <dd class="mt-1 text-sm text-gray-200">{{ ticket.category|default:"Uncategorized" }}</dd>
+        {% if ticket.subcategory_detail %}
+        <dd class="mt-0.5 text-xs text-gray-400">{{ ticket.subcategory_detail }}</dd>
+        {% endif %}
+      </div>
+      <div>
+        <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Requester</dt>
+        <dd class="mt-1 text-sm text-gray-200">
+          {{ ticket.requester_name|default:"Unknown" }}
+          {% if ticket.requester_email %}
+          <span class="font-mono text-xs text-gray-400">({{ ticket.requester_email }})</span>
+          {% endif %}
+        </dd>
+      </div>
+      <div>
+        <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Organization</dt>
+        <dd class="mt-1 text-sm text-gray-200">
+          {{ ticket.organization_name|default:"No organization" }}
+          {% if ticket.organization_tier %}
+          <span class="text-xs text-gray-400">({{ ticket.organization_tier }})</span>
+          {% endif %}
+        </dd>
+      </div>
+      <div>
+        <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Assignee</dt>
+        <dd class="mt-1 text-sm text-gray-200">{{ ticket.assignee_name|default:"Unassigned" }}</dd>
+      </div>
+      <div>
+        <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Created</dt>
+        <dd class="mt-1 text-sm text-gray-400">{{ ticket.created_at|localtime_tag:"datetime" }}</dd>
+      </div>
+      <div>
+        <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Updated</dt>
+        <dd class="mt-1 text-sm text-gray-400">{{ ticket.updated_at|localtime_tag:"datetime" }}</dd>
+      </div>
+      {% if ticket.resolved_at %}
+      <div>
+        <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Resolved</dt>
+        <dd class="mt-1 text-sm text-gray-400">{{ ticket.resolved_at|localtime_tag:"datetime" }}</dd>
+      </div>
+      {% endif %}
+      {% if ticket.triaged_at %}
+      <div>
+        <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Reviewed</dt>
+        <dd class="mt-1 text-sm text-gray-400">{{ ticket.triaged_at|localtime_tag:"datetime" }}</dd>
+      </div>
+      {% endif %}
+      {% if ticket.started_at %}
+      <div>
+        <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Started</dt>
+        <dd class="mt-1 text-sm text-gray-400">{{ ticket.started_at|localtime_tag:"datetime" }}</dd>
+      </div>
+      {% endif %}
+    </dl>
+  </div>
+</section>
+
+{% if sla_summary and is_staff %}
+<!-- SLA Status section (staff-only) -->
+<section aria-label="SLA status" class="mb-6">
+  <div class="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 p-6">
+    <h2 class="text-sm font-medium text-gray-500 uppercase tracking-wider mb-4">SLA Status</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+      <!-- First Response -->
+      <div>
+        <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">First Response</dt>
+        <dd class="flex items-center gap-3">
+          <span
+            class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium {{ sla_summary.first_response|sla_badge_class }}">
+            {{ sla_summary.first_response|sla_label }}
+          </span>
+          <span class="text-xs text-gray-400">
+            {{ sla_summary.first_response_elapsed|duration_short }}{% if sla_summary.first_response_limit %} / {{ sla_summary.first_response_limit|duration_short }}{% endif %}
+          </span>
+        </dd>
+      </div>
+      <!-- Resolution -->
+      <div>
+        <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">Resolution</dt>
+        <dd class="flex items-center gap-3">
+          <span
+            class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium {{ sla_summary.resolution|sla_badge_class }}">
+            {{ sla_summary.resolution|sla_label }}
+          </span>
+          <span class="text-xs text-gray-400">
+            {{ sla_summary.resolution_elapsed|duration_short }}{% if sla_summary.resolution_limit %} / {{ sla_summary.resolution_limit|duration_short }}{% endif %}
+          </span>
+        </dd>
+      </div>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% if is_staff %}
+<!-- Due Date section (staff-only) -->
+<section aria-label="Due date" class="mb-6">
+  <div class="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 p-6">
+    <h2 class="text-sm font-medium text-gray-500 uppercase tracking-wider mb-3">Due Date</h2>
+    <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+      {% if ticket.due_date %}
+      <div class="flex items-center gap-2">
+        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium
+          {% if due_date_status == 'overdue' %}bg-red-500/10 text-red-400 border border-red-500/20
+          {% elif due_date_status == 'approaching' %}bg-amber-500/10 text-amber-400 border border-amber-500/20
+          {% elif due_date_status == 'met' %}bg-emerald-500/10 text-emerald-400 border border-emerald-500/20
+          {% else %}bg-blue-500/10 text-blue-400 border border-blue-500/20{% endif %}">
+          {{ ticket.due_date|date:"M j, Y" }}
+          {% if due_date_status == 'overdue' %} — Overdue{% elif due_date_status == 'approaching' %} — Approaching{% elif due_date_status == 'met' %} — Met{% endif %}
+        </span>
+      </div>
+      {% else %}
+      <span class="text-sm text-gray-500">No due date set</span>
+      {% endif %}
+      <form method="post" action="{% url 'ticket_set_due_date' ref=ticket.reference_number %}"
+        class="flex items-center gap-2">
+        {% csrf_token %}
+        <label for="due-date-input" class="sr-only">Due date</label>
+        <input type="date" id="due-date-input" name="due_date" value="{{ ticket.due_date|date:'Y-m-d' }}" class="bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-gray-200
+                 focus-visible:outline-none focus-visible:border-violet-500/50
+                 focus-visible:shadow-[0_0_20px_rgba(124,58,237,0.15)] focus-visible:bg-white/[0.08]">
+        <button type="submit"
+          class="px-3 py-1.5 text-xs font-medium rounded-lg text-violet-300 bg-violet-600/20 border border-violet-500/30 hover:bg-violet-600/30 transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500">Set</button>
+        {% if ticket.due_date %}
+        <button type="submit" name="due_date" value=""
+          class="px-3 py-1.5 text-xs font-medium rounded-lg text-red-400 bg-red-600/10 border border-red-500/20 hover:bg-red-600/20 transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500">Clear</button>
+        {% endif %}
+      </form>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% if is_staff %}
+<!-- Labels section (staff-only) -->
+<section aria-label="Labels" class="mb-6 relative z-10">
+  <div class="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 p-6">
+    <h2 class="text-sm font-medium text-gray-500 uppercase tracking-wider mb-3">Labels</h2>
+    {% if ticket_labels %}
+    <div class="flex flex-wrap gap-2 mb-3">
+      {% for label in ticket_labels %}
+      <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border"
+        style="background-color: {{ label.colour }}15; border-color: {{ label.colour }}40; color: {{ label.colour }};">
+        <span class="w-2 h-2 rounded-full" style="background-color: {{ label.colour }};"></span>
+        {{ label.name }}
+        <form method="post" action="{% url 'ticket_label_remove' ref=ticket.reference_number %}" class="inline">
+          {% csrf_token %}
+          <input type="hidden" name="label_id" value="{{ label.id }}">
+          <button type="submit"
+            class="ml-0.5 hover:opacity-70 transition-opacity focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500"
+            title="Remove label">&times;</button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-sm text-gray-500 mb-3">No labels assigned</p>
+    {% endif %}
+    {% if all_labels %}
+    <form method="post" action="{% url 'ticket_label_add' ref=ticket.reference_number %}"
+      class="flex items-center gap-2">
+      {% csrf_token %}
+      <label for="label-select" class="sr-only">Add label</label>
+      {% include "partials/_dropdown.html" with name="label_id" id="label-select" choices=all_labels|to_choices:"id,name"|prepend_empty:"Select a label..." selected="" placeholder="Select a label..." width_class="w-auto min-w-[12rem]" %}
+      <button type="submit"
+        class="px-3 py-1.5 text-xs font-medium rounded-lg text-violet-300 bg-violet-600/20 border border-violet-500/30 hover:bg-violet-600/30 transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500">Add</button>
+    </form>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+
+{% if is_staff and all_custom_fields %}
+<!-- Custom Fields section (staff-only) -->
+<section aria-label="Custom fields" class="mb-6">
+  <div class="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 p-6">
+    <h2 class="text-sm font-medium text-gray-500 uppercase tracking-wider mb-3">Custom Fields</h2>
+    <div class="space-y-3">
+      {% for field in all_custom_fields %}
+      <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+        <span class="text-sm text-gray-400 sm:w-40 shrink-0">{{ field.name }}</span>
+        <form method="post" action="{% url 'custom_field_value_set' ref=ticket.reference_number field_id=field.id %}"
+          class="flex-1 flex items-center gap-2">
+          {% csrf_token %}
+          {% if field.field_type == "text" %}
+          <input type="text" name="value_text" maxlength="500" placeholder="Enter value..."
+            value="{% for v in ticket_custom_values %}{% if v.field_id == field.id %}{{ v.value_text }}{% endif %}{% endfor %}"
+            class="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-gray-200 placeholder-gray-500
+                   focus-visible:outline-none focus-visible:border-violet-500/50 focus-visible:bg-white/[0.08]">
+          {% elif field.field_type == "number" %}
+          <input type="number" name="value_number" step="any" placeholder="0"
+            value="{% for v in ticket_custom_values %}{% if v.field_id == field.id %}{{ v.value_number }}{% endif %}{% endfor %}"
+            class="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-gray-200 placeholder-gray-500
+                   focus-visible:outline-none focus-visible:border-violet-500/50 focus-visible:bg-white/[0.08]">
+          {% elif field.field_type == "date" %}
+          <input type="date" name="value_date"
+            value="{% for v in ticket_custom_values %}{% if v.field_id == field.id %}{{ v.value_date|date:'Y-m-d' }}{% endif %}{% endfor %}"
+            class="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-gray-200
+                   focus-visible:outline-none focus-visible:border-violet-500/50 focus-visible:bg-white/[0.08]">
+          {% elif field.field_type == "boolean" %}
+          <label class="flex items-center gap-2 text-sm text-gray-300">
+            <input type="checkbox" name="value_boolean" value="true" {% for v in ticket_custom_values %}{% if v.field_id == field.id and v.value_boolean %}checked{% endif %}{% endfor %} class="w-4 h-4 rounded border-white/20 bg-white/5 text-violet-500 focus:ring-violet-500/50">
+            Yes
+          </label>
+          {% elif field.field_type == "dropdown" and field.options %}
+          {% include "partials/_dropdown.html" with name="value_text" id="cf-value-"|add:field.id|stringformat:"s" choices=field.options|as_choices selected=ticket_custom_values|custom_field_value:field.id placeholder="Select..." width_class="flex-1" %}
+          {% endif %}
+          <button type="submit"
+            class="px-3 py-1.5 text-xs font-medium rounded-lg text-violet-300 bg-violet-600/20 border border-violet-500/30 hover:bg-violet-600/30 transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500">Save</button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% if ticket.affected_person or ticket.desired_outcome or ticket.already_tried or ticket.impact_scope or ticket.source_url %}
+<section class="mb-6" aria-labelledby="reporter-context-heading">
+  <div class="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 p-6">
+    <h2 id="reporter-context-heading" class="text-sm font-medium text-gray-500 uppercase tracking-wider mb-4">Reporter's context</h2>
+    <dl class="space-y-3 text-sm">
+      {% if ticket.affected_person %}
+      <div>
+        <dt class="text-xs text-gray-500 mb-0.5">Who is affected</dt>
+        <dd class="text-gray-200">{{ ticket.affected_person }}</dd>
+      </div>
+      {% endif %}
+      {% if ticket.desired_outcome %}
+      <div>
+        <dt class="text-xs text-gray-500 mb-0.5">Desired outcome</dt>
+        <dd class="text-gray-200 whitespace-pre-wrap">{{ ticket.desired_outcome }}</dd>
+      </div>
+      {% endif %}
+      {% if ticket.already_tried %}
+      <div>
+        <dt class="text-xs text-gray-500 mb-0.5">Already tried</dt>
+        <dd class="text-gray-200 whitespace-pre-wrap">{{ ticket.already_tried }}</dd>
+      </div>
+      {% endif %}
+      {% if ticket.impact_scope %}
+      <div>
+        <dt class="text-xs text-gray-500 mb-0.5">People affected</dt>
+        <dd class="text-gray-200">{{ ticket.impact_scope_display|default:ticket.impact_scope }}</dd>
+      </div>
+      {% endif %}
+      {% if ticket.source_url %}
+      <div>
+        <dt class="text-xs text-gray-500 mb-0.5">URL</dt>
+        <dd class="text-gray-200 break-all">{{ ticket.source_url }}</dd>
+      </div>
+      {% endif %}
+    </dl>
+  </div>
+</section>
+{% endif %}
+
+<!-- Description section -->
+<section aria-label="Ticket description" class="mb-6" x-data="{ editing: false }">
+  <div class="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 p-6">
+    <div class="flex items-center justify-between mb-3">
+      <div class="flex items-center gap-2">
+        <h2 class="text-sm font-medium text-gray-500 uppercase tracking-wider">Description</h2>
+        {% if description_has_versions %}
+        <span class="text-xs text-gray-500 italic">(edited)</span>
+        <a href="{% url 'description_versions' ref=ticket.reference_number %}"
+          class="text-xs text-gray-500 hover:text-gray-400 transition-colors" data-versions-url>View history</a>
+        {% endif %}
+      </div>
+      {% if can_edit_description %}
+      <button type="button" @click="editing = !editing"
+        class="text-xs text-violet-400/60 hover:text-violet-400 transition-colors"
+        x-text="editing ? 'Cancel' : 'Edit'"></button>
+      {% endif %}
+    </div>
+    <div x-show="!editing" class="text-sm text-gray-300 whitespace-pre-wrap">{{ ticket.description }}</div>
+    {% if can_edit_description %}
+    <form x-show="editing" method="post" action="{% url 'description_edit' ref=ticket.reference_number %}"
+      class="space-y-3" style="display: none;">
+      {% csrf_token %}
+      <input type="hidden" name="ticket_updated_at" value="{{ ticket_updated_at }}">
+      <div>
+        <label for="desc-edit-body" class="sr-only">Description</label>
+        <textarea id="desc-edit-body" name="description" rows="6"
+          class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-gray-200
+                         placeholder-gray-500 resize-y
+                         focus-visible:outline-none focus-visible:border-violet-500/50
+                         focus-visible:shadow-[0_0_20px_rgba(124,58,237,0.15)] focus-visible:bg-white/[0.08]">{{ ticket.description }}</textarea>
+      </div>
+      <div class="flex justify-end">
+        <button type="submit" class="px-4 py-2 text-sm font-medium rounded-lg transition-all duration-150
+                       bg-gradient-to-r from-violet-600 to-blue-500
+                       hover:shadow-[0_0_30px_rgba(124,58,237,0.4)] hover:from-violet-500 hover:to-blue-400
+                       active:scale-[0.98] text-white">
+          Save Description
+        </button>
+      </div>
+    </form>
+    {% endif %}
+  </div>
+</section>
+
+{% block ticket_ai_panel %}
+{% if is_staff %}
+{% include "tickets/partials/_ai_triage_panel.html" %}
+{% endif %}
+{% endblock %}
+
+{% if attachments %}
+<!-- Attachments section -->
+<section aria-label="Attachments" class="mb-6">
+  <div class="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 p-6">
+    <h2 class="text-sm font-medium text-gray-500 uppercase tracking-wider mb-3">Attachments</h2>
+    <ul class="space-y-2">
+      {% for a in attachments %}
+      <li class="text-sm text-gray-300 flex items-center gap-2">
+        <svg class="w-4 h-4 text-gray-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+          stroke-width="1.5" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M18.375 12.739l-7.693 7.693a4.5 4.5 0 01-6.364-6.364l10.94-10.94A3 3 0 1119.5 7.372L8.552 18.32m.009-.01l-.01.01m5.699-9.941l-7.81 7.81a1.5 1.5 0 002.112 2.13" />
+        </svg>
+        {{ a.filename }}
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+{% endif %}
+
+<!-- Invited Participants / CC Panel -->
+<section aria-label="Invited Participants" class="mb-6">
+  <div class="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 p-6">
+    <h2 class="text-sm font-medium text-gray-500 uppercase tracking-wider mb-3">Invited Participants</h2>
+
+    {% if participants %}
+    <ul class="space-y-2 mb-4">
+      {% for p in participants %}
+      {# BCC participants hidden from non-staff #}
+      {% if not p.is_bcc or is_staff %}
+      <li class="flex items-center justify-between gap-2 text-sm">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="font-mono text-gray-300 truncate">{{ p.email }}</span>
+          {% if p.user_role == "staff" or p.user_role == "admin" %}
+          <span
+            class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-violet-500/10 text-violet-400 border border-violet-500/20 shrink-0">Staff</span>
+          {% endif %}
+          {% if p.is_bcc and is_staff %}
+          <span
+            class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20 shrink-0">BCC</span>
+          {% endif %}
+          {% if not p.is_active %}
+          <span
+            class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-gray-500/10 text-gray-500 border border-gray-500/20 shrink-0">Unsubscribed</span>
+          {% endif %}
+        </div>
+        <div class="shrink-0">
+          {% if request.user.role == "admin" %}
+          {# portal admin can remove anyone #}
+          <form method="post" action="{% url 'ticket_participant_remove' ref=ticket.reference_number %}" class="inline">
+            {% csrf_token %}
+            <input type="hidden" name="participant_id" value="{{ p.id }}">
+            <button type="submit" class="text-xs text-red-400/60 hover:text-red-400 transition-colors
+                           focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500">
+              Remove
+            </button>
+          </form>
+          {% elif p.user_id == request.user.id %}
+          {# User can leave (remove self) #}
+          <form method="post" action="{% url 'ticket_participant_remove' ref=ticket.reference_number %}" class="inline">
+            {% csrf_token %}
+            <input type="hidden" name="participant_id" value="{{ p.id }}">
+            <button type="submit" class="text-xs text-gray-400/60 hover:text-gray-400 transition-colors
+                           focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500">
+              Leave
+            </button>
+          </form>
+          {% endif %}
+        </div>
+      </li>
+      {% endif %}
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="text-sm text-gray-500 mb-4">No participants yet.</p>
+    {% endif %}
+
+    <!-- Add CC form -->
+    <form method="post" action="{% url 'ticket_participant_add' ref=ticket.reference_number %}"
+      class="flex items-end gap-2">
+      {% csrf_token %}
+      <div class="flex-1">
+        <label for="cc-email-input" class="block text-xs text-gray-400 mb-1">Add CC</label>
+        <input type="email" id="cc-email-input" name="email" placeholder="email@example.com" class="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-gray-200
+                      placeholder-gray-500
+                      focus-visible:outline-none focus-visible:border-violet-500/50
+                      focus-visible:shadow-[0_0_20px_rgba(124,58,237,0.15)] focus-visible:bg-white/[0.08]">
+      </div>
+      <button type="submit"
+        class="px-3 py-2 text-sm font-medium rounded-lg bg-violet-600/20 text-violet-300
+                     border border-violet-500/30 hover:bg-violet-600/30 hover:border-violet-500/50
+                     transition-all duration-150
+                     focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500">
+        Add
+      </button>
+    </form>
+  </div>
+</section>
+
+{% if all_attachments_count %}
+<!-- All Attachments panel (collapsible) -->
+<section aria-label="All attachments" class="mb-6" x-data="{ open: false }">
+  <div class="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 p-6">
+    <button type="button" @click="open = !open" class="flex items-center gap-2 w-full text-left
+                   focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500">
+      <svg class="w-4 h-4 text-gray-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+        stroke-width="1.5" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round"
+          d="M18.375 12.739l-7.693 7.693a4.5 4.5 0 01-6.364-6.364l10.94-10.94A3 3 0 1119.5 7.372L8.552 18.32m.009-.01l-.01.01m5.699-9.941l-7.81 7.81a1.5 1.5 0 002.112 2.13" />
+      </svg>
+      <h2 class="text-sm font-medium text-gray-500 uppercase tracking-wider">
+        All Attachments <span class="text-gray-600">({{ all_attachments_count }})</span>
+      </h2>
+      <svg class="w-4 h-4 text-gray-500 ml-auto transition-transform" :class="open ? 'rotate-180' : ''" fill="none"
+        viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+      </svg>
+    </button>
+    <div x-show="open" x-transition style="display: none;" class="mt-4">
+      <ul class="space-y-2">
+        {% for att in all_attachments %}
+        <li class="flex items-center gap-3 text-sm">
+          <svg class="w-4 h-4 text-gray-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+            stroke-width="1.5" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M18.375 12.739l-7.693 7.693a4.5 4.5 0 01-6.364-6.364l10.94-10.94A3 3 0 1119.5 7.372L8.552 18.32m.009-.01l-.01.01m5.699-9.941l-7.81 7.81a1.5 1.5 0 002.112 2.13" />
+          </svg>
+          <div class="flex-1 min-w-0">
+            {% if att.source == "comment" and att.comment_id %}
+            <a href="{% url 'comment_attachment_download' ref=ticket.reference_number comment_id=att.comment_id attachment_id=att.attachment_id %}"
+              class="text-gray-300 hover:text-gray-200 transition-colors truncate block">
+              {{ att.filename }}
+            </a>
+            {% elif att.download_url %}
+            <a href="{{ att.download_url }}" class="text-gray-300 hover:text-gray-200 transition-colors truncate block">
+              {{ att.filename }}
+            </a>
+            {% else %}
+            <span class="text-gray-300 truncate block">{{ att.filename }}</span>
+            {% endif %}
+            <span class="text-xs text-gray-500">
+              {{ att.size_bytes|filesizeformat }}
+              {% if att.author_name %} &mdash; {{ att.author_name }}{% endif %}
+              &mdash; {{ att.created_at|localtime_tag:"datetime" }}
+              {% if att.is_internal and is_staff %}
+              <span class="text-amber-400/80">(internal)</span>
+              {% endif %}
+            </span>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% if checklists or is_staff %}
+<section aria-label="Checklists" class="mb-6">
+  <h2 class="text-sm font-medium text-gray-500 uppercase tracking-wider mb-3">Checklists</h2>
+  <div id="checklists-container">
+    {% include "partials/_ticket_checklists.html" %}
+  </div>
+</section>
+{% endif %}
+
+<!-- Activity Timeline section -->
+<section aria-label="Activity timeline" class="mb-6">
+  <div class="flex items-start gap-0">
+    <div class="flex-1 min-w-0 bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 p-6" id="activity-card">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-sm font-medium text-gray-500 uppercase tracking-wider">Activity</h2>
+      </div>
+
+      {# HTMX polling banner — checks for new comments every 30s #}
+      <div id="poll-banner" hx-get="{% url 'ticket_poll_comments' ref=ticket.reference_number %}" hx-trigger="every 30s"
+        hx-swap="innerHTML">
+      </div>
+
+      {# Comment search #}
+      <form method="get" action="#activity-card" class="mb-4" role="search" aria-label="Search comments">
+        <div class="flex gap-2">
+          <div class="flex-1">
+            <label for="comment-search-input" class="sr-only">Search comments</label>
+            <input type="search" id="comment-search-input" name="comment_search" value="{{ comment_search }}"
+              placeholder="Search comments..." class="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-gray-200
+                          placeholder-gray-500
+                          focus-visible:outline-none focus-visible:border-violet-500/50
+                          focus-visible:shadow-[0_0_20px_rgba(124,58,237,0.15)] focus-visible:bg-white/[0.08]">
+          </div>
+          <button type="submit" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-violet-600/20 text-violet-300
+                         border border-violet-500/30 hover:bg-violet-600/30 transition-all
+                         focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500">
+            Search
+          </button>
+          {% if comment_search %}
+          <a href="{% url 'ticket_detail' ref=ticket.reference_number %}#activity-card"
+            class="px-3 py-1.5 text-xs font-medium rounded-lg text-gray-400 hover:text-gray-300 border border-white/10 hover:bg-white/5 transition-all">
+            Clear
+          </a>
+          {% endif %}
+        </div>
+        {% if comment_search %}
+        <p class="text-xs text-gray-500 mt-2">
+          Showing {{ comment_search_count }} matching comment{{ comment_search_count|pluralize }} for "{{ comment_search }}"
+        </p>
+        {% endif %}
+      </form>
+
+      {% include "partials/_comment_composer.html" %}
+      {% include "partials/_timeline.html" %}
+    </div>
+    <div class="hidden md:block relative w-8 shrink-0" id="thread-lines-col" aria-hidden="true"></div>
+  </div>
+</section>
+<script>
+  (function () {
+    var COLORS = ['#8b5cf6', '#10b981', '#f59e0b', '#06b6d4', '#ef4444', '#ec4899'];
+    window.drawThreadLines = function drawThreadLines() {
+      var col = document.getElementById('thread-lines-col');
+      var card = document.getElementById('activity-card');
+      if (!col || !card) return;
+      col.innerHTML = '';
+      var comments = card.querySelectorAll('[data-comment-id]');
+      // Group comments by thread root (computed by walking parent chain)
+      var threads = {};
+      var rootComments = {};
+      comments.forEach(function (el) {
+        var rootId = el.getAttribute('data-thread-root-id');
+        var commentId = el.getAttribute('data-comment-id');
+        if (rootId) {
+          // This comment belongs to a thread (is a reply or descendant)
+          if (!threads[rootId]) threads[rootId] = [];
+          threads[rootId].push(el);
+        } else if (!el.getAttribute('data-parent-id')) {
+          // Root comment (no parent, no thread_root_id) — track for dot placement
+          rootComments[commentId] = el;
+        }
+      });
+      var colorIdx = 0;
+      var threadKeys = Object.keys(threads);
+      var threadCount = threadKeys.length;
+      col.style.width = Math.max(32, threadCount * 10 + 8) + 'px';
+      var cardRect = card.getBoundingClientRect();
+      var colRect = col.getBoundingClientRect();
+      threadKeys.forEach(function (rootId) {
+        var rootEl = card.querySelector('[data-comment-id="' + rootId + '"]') || rootComments[rootId];
+        var rootRect = rootEl ? rootEl.getBoundingClientRect() : null;
+        var descendants = threads[rootId];
+        var threadIdx = colorIdx;
+        var color = COLORS[colorIdx % COLORS.length];
+        colorIdx++;
+        var allY = [];
+        if (rootRect) {
+          allY.push(rootRect.top + rootRect.height / 2 - colRect.top);
+        }
+        descendants.forEach(function (child) {
+          var cr = child.getBoundingClientRect();
+          allY.push(cr.top + cr.height / 2 - colRect.top);
+        });
+        if (allY.length < 2) return;
+        var topY = Math.min.apply(null, allY);
+        var botY = Math.max.apply(null, allY);
+        if (botY - topY < 1) return;
+        var PAD = 5;
+        var svgH = botY - topY + PAD * 2;
+        var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('width', '12');
+        svg.setAttribute('height', String(svgH));
+        svg.style.position = 'absolute';
+        svg.style.top = (topY - PAD) + 'px';
+        svg.style.left = (threadIdx * 10) + 'px';
+        var line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('x1', '6'); line.setAttribute('y1', String(PAD));
+        line.setAttribute('x2', '6'); line.setAttribute('y2', String(svgH - PAD));
+        line.setAttribute('stroke', color); line.setAttribute('stroke-width', '2');
+        line.setAttribute('stroke-dasharray', '4 4'); line.setAttribute('opacity', '0.4');
+        svg.appendChild(line);
+        // Dot on root comment
+        if (rootRect) {
+          var rootY = rootRect.top + rootRect.height / 2 - colRect.top;
+          var rootDot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          rootDot.setAttribute('cx', '6'); rootDot.setAttribute('cy', String(rootY - topY + PAD));
+          rootDot.setAttribute('r', '4'); rootDot.setAttribute('fill', color);
+          svg.appendChild(rootDot);
+        }
+        // Dots on all descendants
+        descendants.forEach(function (child) {
+          var cr = child.getBoundingClientRect();
+          var cy = cr.top + cr.height / 2 - colRect.top - topY + PAD;
+          var dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          dot.setAttribute('cx', '6'); dot.setAttribute('cy', String(cy));
+          dot.setAttribute('r', '3'); dot.setAttribute('fill', color);
+          svg.appendChild(dot);
+        });
+        col.appendChild(svg);
+      });
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', function () { setTimeout(drawThreadLines, 400); });
+    } else {
+      setTimeout(drawThreadLines, 400);
+    }
+    window.addEventListener('resize', drawThreadLines);
+  })();
+</script>
+
+<!-- Modals (comment edit, delete, version browser, image viewer) -->
+{% include "partials/_comment_edit_modal.html" %}
+{% include "partials/_comment_delete_modal.html" %}
+{% include "partials/_version_browser_modal.html" %}
+{% include "partials/_image_modal.html" %}
+{% endblock %}

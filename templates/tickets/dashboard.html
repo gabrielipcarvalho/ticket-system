@@ -1,0 +1,173 @@
+{% extends "layouts/portal_shell.html" %}
+{% load dropdown_tags %}
+
+{% block title %}Dashboard — {{ brand.site_name }}{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+  <!-- Header + Filters -->
+  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+    <h1 class="text-2xl font-semibold text-white">Dashboard</h1>
+    <div class="flex items-center gap-3">
+      <form method="get" class="flex flex-wrap items-end gap-3 relative z-10" role="search" aria-label="Dashboard filters">
+        <div>
+          <label for="dash-date-from" class="block text-xs text-gray-500 mb-1">From</label>
+          <input type="date" id="dash-date-from" name="date_from" value="{{ date_from_str }}"
+                 class="bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-gray-300
+                        focus-visible:outline-none focus-visible:border-violet-500/50
+                        focus-visible:shadow-[0_0_20px_rgba(124,58,237,0.15)] focus-visible:bg-white/[0.08]">
+        </div>
+        <div>
+          <label for="dash-date-to" class="block text-xs text-gray-500 mb-1">To</label>
+          <input type="date" id="dash-date-to" name="date_to" value="{{ date_to_str }}"
+                 class="bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-gray-300
+                        focus-visible:outline-none focus-visible:border-violet-500/50
+                        focus-visible:shadow-[0_0_20px_rgba(124,58,237,0.15)] focus-visible:bg-white/[0.08]">
+        </div>
+        {% if show_org_filter %}
+        <div>
+          <label for="dash-org" class="block text-xs text-gray-500 mb-1">Organization</label>
+          {% include "partials/_dropdown.html" with name="org" id="dash-org" choices=organizations|to_choices:"id,name"|prepend_empty:"All Organizations" selected=selected_org_id|default:"" width_class="w-auto min-w-[12rem]" %}
+        </div>
+        {% endif %}
+        <button type="submit" class="px-4 py-1.5 text-sm font-medium rounded-lg bg-violet-600/20 text-violet-300
+                       border border-violet-500/30 hover:bg-violet-600/30 transition-all
+                       focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500">
+          Apply
+        </button>
+      </form>
+      <a href="{{ csv_export_url }}"
+         class="px-4 py-1.5 text-sm font-medium rounded-lg text-gray-400 self-end
+                border border-white/10 hover:bg-white/5 hover:text-white transition-all
+                focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500">
+        Export CSV
+      </a>
+    </div>
+  </div>
+
+  <!-- Summary Cards -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    {% for card in summary_cards %}
+    <div class="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 p-6">
+      <p class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">{{ card.title }}</p>
+      <p class="text-3xl font-bold
+                {% if card.color == 'violet' %}text-violet-400
+                {% elif card.color == 'blue' %}text-blue-400
+                {% elif card.color == 'emerald' %}text-emerald-400
+                {% elif card.color == 'amber' %}text-amber-400
+                {% elif card.color == 'red' %}text-red-400
+                {% elif card.color == 'cyan' %}text-cyan-400
+                {% else %}text-gray-200{% endif %}">
+        {{ card.value }}
+      </p>
+      <p class="text-xs text-gray-500 mt-1">{{ card.subtitle }}</p>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- SLA Compliance Detail -->
+  <div class="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 p-6">
+    <h2 class="text-sm font-medium text-gray-300 mb-4">SLA Compliance</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <!-- First Response -->
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-sm text-gray-400">First Response</span>
+          <span class="text-sm font-medium
+                       {% if sla_compliance.first_response_pct >= 80 %}text-emerald-400
+                       {% elif sla_compliance.first_response_pct >= 60 %}text-amber-400
+                       {% else %}text-red-400{% endif %}">
+            {{ sla_compliance.first_response_pct }}%
+          </span>
+        </div>
+        <div class="w-full h-2 bg-white/5 rounded-full overflow-hidden">
+          <div class="h-full rounded-full transition-all duration-500
+                      {% if sla_compliance.first_response_pct >= 80 %}bg-emerald-500
+                      {% elif sla_compliance.first_response_pct >= 60 %}bg-amber-500
+                      {% else %}bg-red-500{% endif %}"
+               style="width: {{ sla_compliance.first_response_pct }}%"></div>
+        </div>
+        <p class="text-xs text-gray-500 mt-1">
+          {{ sla_compliance.first_response_met }} met / {{ sla_compliance.first_response_total }} resolved
+        </p>
+      </div>
+      <!-- Resolution -->
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-sm text-gray-400">Resolution</span>
+          <span class="text-sm font-medium
+                       {% if sla_compliance.resolution_pct >= 80 %}text-emerald-400
+                       {% elif sla_compliance.resolution_pct >= 60 %}text-amber-400
+                       {% else %}text-red-400{% endif %}">
+            {{ sla_compliance.resolution_pct }}%
+          </span>
+        </div>
+        <div class="w-full h-2 bg-white/5 rounded-full overflow-hidden">
+          <div class="h-full rounded-full transition-all duration-500
+                      {% if sla_compliance.resolution_pct >= 80 %}bg-emerald-500
+                      {% elif sla_compliance.resolution_pct >= 60 %}bg-amber-500
+                      {% else %}bg-red-500{% endif %}"
+               style="width: {{ sla_compliance.resolution_pct }}%"></div>
+        </div>
+        <p class="text-xs text-gray-500 mt-1">
+          {{ sla_compliance.resolution_met }} met / {{ sla_compliance.resolution_total }} resolved
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts Section -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-4" data-charts>
+
+    {% if status_breakdown %}
+    <!-- Status Doughnut -->
+    <div class="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 p-6"
+         data-chart="doughnut" data-chart-data="chart-status-data">
+      <h3 class="text-sm font-medium text-gray-300 mb-4">Status Distribution</h3>
+      <canvas role="img" aria-label="Doughnut chart showing ticket distribution by status">
+        Status data is available in the breakdown table below.
+      </canvas>
+    </div>
+
+    <!-- Urgency Doughnut -->
+    <div class="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 p-6"
+         data-chart="doughnut" data-chart-data="chart-urgency-data">
+      <h3 class="text-sm font-medium text-gray-300 mb-4">Urgency Distribution</h3>
+      <canvas role="img" aria-label="Doughnut chart showing ticket distribution by urgency">
+        Urgency data is available in the breakdown table below.
+      </canvas>
+    </div>
+    {% endif %}
+
+    <!-- Open Ticket Age Distribution (always rendered — independent of date filters) -->
+    <div class="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 p-6"
+         data-chart="bar" data-chart-data="chart-age-data">
+      <h3 class="text-sm font-medium text-gray-300 mb-1">Open Ticket Age Distribution</h3>
+      <p class="text-xs text-gray-500 mb-4">As of {{ chart_age_as_of|date:"M j, Y H:i" }}</p>
+      <canvas role="img" aria-label="Bar chart showing currently-open tickets bucketed by days open">
+        Open ticket counts grouped by age bucket.
+      </canvas>
+    </div>
+
+  </div>
+
+  {% if status_breakdown %}
+  {{ chart_status_json|json_script:"chart-status-data" }}
+  {{ chart_urgency_json|json_script:"chart-urgency-data" }}
+  {% endif %}
+  {{ chart_age_distribution_json|json_script:"chart-age-data" }}
+
+  <!-- Breakdown Tables (2x2 grid) -->
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    {% include "partials/_breakdown_table.html" with title="By Status" rows=status_breakdown %}
+    {% include "partials/_breakdown_table.html" with title="By Urgency" rows=urgency_breakdown %}
+    {% include "partials/_breakdown_table.html" with title="By Category" rows=category_breakdown %}
+    {% if service_line_breakdown %}
+    {% include "partials/_breakdown_table.html" with title="By Service Line" rows=service_line_breakdown %}
+    {% endif %}
+    {% if show_org_filter %}
+    {% include "partials/_breakdown_table.html" with title="By Organization" rows=org_breakdown %}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

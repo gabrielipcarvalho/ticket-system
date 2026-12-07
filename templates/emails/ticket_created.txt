@@ -1,0 +1,9 @@
+{% extends "emails/_base_email.txt" %}
+{% block content %}Ticket Submitted
+-----------------
+
+Your ticket has been submitted. Our team will review it shortly.
+
+Reference: {{ payload.ticket_reference }}
+Title: {{ payload.ticket_title }}
+{% endblock %}

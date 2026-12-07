@@ -1,0 +1,394 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+@theme {
+  --color-surface-base: #0a0a0f;
+  --color-surface-raised: #0f0f1a;
+  --color-surface-overlay: #1a1a2e;
+  --color-surface-card: rgba(255, 255, 255, 0.05);
+  --color-accent-start: #8b5cf6;
+  --color-accent-end: #3b82f6;
+  --color-neon-green: #4ade80;
+  --color-neon-red: #f87171;
+  --color-neon-amber: #fbbf24;
+  --color-neon-cyan: #22d3ee;
+  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  --shadow-glow-sm: 0 0 10px rgba(139, 92, 246, 0.3);
+  --shadow-glow-md: 0 0 20px rgba(139, 92, 246, 0.4);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    background-color: var(--color-surface-base);
+    color: var(--color-gray-300);
+  }
+
+  /* NOTE: @apply in @layer base works in Tailwind v4 but verify during Phase 1
+     verification step. If it fails, rewrite as plain CSS or use @utility directive. */
+  .kbd {
+    @apply inline-flex items-center justify-center px-1.5 py-0.5 rounded text-[10px] font-mono font-medium bg-white/10 border border-white/20 text-gray-400 leading-none;
+  }
+}
+
+/* Skeleton shimmer (§4.23) */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 0.5rem;
+}
+
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.04) 50%, transparent 100%);
+  animation: skeleton-shimmer 1.5s ease-in-out infinite;
+  transform: translateX(-100%);
+}
+
+@keyframes skeleton-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after {
+    animation: none;
+    opacity: 0.5;
+  }
+}
+
+/* Gradient orb float animation (§4.9) */
+@keyframes orb-float {
+  0% {
+    transform: translate(0, 0) scale(1);
+  }
+
+  33% {
+    transform: translate(30px, -20px) scale(1.05);
+  }
+
+  66% {
+    transform: translate(-20px, 15px) scale(0.95);
+  }
+
+  100% {
+    transform: translate(10px, -10px) scale(1.02);
+  }
+}
+
+.orb-animated {
+  animation: orb-float 15s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orb-animated {
+    animation: none !important;
+  }
+}
+
+/* Animated gradient text (§4.19) */
+.gradient-text-animate {
+  background: linear-gradient(90deg, #7C3AED, #3B82F6, #22D3EE, #7C3AED);
+  background-size: 300% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: gradient-shift 4s linear infinite;
+}
+
+@keyframes gradient-shift {
+  to { background-position: 300% center; }
+}
+
+/* Animated flowing dashes (§4.6) */
+.animated-dash {
+  stroke-dasharray: 8 6;
+  stroke-dashoffset: 0;
+  animation: dash-flow 1.5s linear infinite;
+}
+
+@keyframes dash-flow {
+  to { stroke-dashoffset: -28; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gradient-text-animate {
+    animation: none;
+  }
+  .animated-dash {
+    animation: none;
+  }
+}
+
+/* ── Prose overrides for comment bodies ─────────────────────────── */
+
+/* Code blocks: wrap text instead of horizontal scroll */
+.prose pre {
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
+/* x-cloak: hide Alpine elements until initialized (prevents FOUC / flicker) */
+[x-cloak] {
+  display: none !important;
+}
+
+/* ── Timeline visual polish (Round 7) ──────────────────────────────── */
+
+/* Animated dashed center timeline line */
+.timeline-center-line {
+  background: repeating-linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.1) 0,
+    rgba(255, 255, 255, 0.1) 4px,
+    transparent 4px,
+    transparent 12px
+  );
+  background-size: 100% 16px;
+  animation: dash-scroll 1.5s linear infinite;
+}
+
+@keyframes dash-scroll {
+  to {
+    background-position-y: 16px;
+  }
+}
+
+/* Rainbow animated border for resolution summary */
+.rainbow-border {
+  animation: rainbow-border 6s linear infinite;
+}
+
+@keyframes rainbow-border {
+  0% { border-color: #7c3aed; }
+  16% { border-color: #3b82f6; }
+  33% { border-color: #06b6d4; }
+  50% { border-color: #10b981; }
+  66% { border-color: #f59e0b; }
+  83% { border-color: #ef4444; }
+  100% { border-color: #7c3aed; }
+}
+
+/* Neon gradient accent borders — uses ::after pseudo-element for left or right
+   side only, preserving the subtle border-white/10 on the other 3 sides. */
+.neon-border-staff,
+.neon-border-client,
+.neon-border-on-behalf {
+  position: relative;
+  overflow: hidden;
+}
+
+.neon-border-staff::after,
+.neon-border-client::after,
+.neon-border-on-behalf::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+}
+
+/* Staff: violet gradient on LEFT */
+.neon-border-staff::after {
+  left: 0;
+  background: linear-gradient(180deg, rgba(139, 92, 246, 0.7), rgba(59, 130, 246, 0.35));
+}
+
+/* Client: emerald gradient on RIGHT */
+.neon-border-client::after {
+  right: 0;
+  background: linear-gradient(180deg, rgba(52, 211, 153, 0.7), rgba(34, 211, 238, 0.35));
+}
+
+/* On-behalf: amber gradient on RIGHT */
+.neon-border-on-behalf::after {
+  right: 0;
+  background: linear-gradient(180deg, rgba(251, 191, 36, 0.7), rgba(245, 158, 11, 0.35));
+}
+
+/* System event boxes: opaque background so center dashed line doesn't bleed through */
+.timeline-event-box {
+  background-color: #0d0d14;
+}
+
+/* Slide-in entrance animations for timeline items */
+.timeline-slide-left {
+  animation: slide-in-left 0.35s ease-out both;
+}
+
+.timeline-slide-right {
+  animation: slide-in-right 0.35s ease-out both;
+}
+
+.timeline-fade-in {
+  animation: timeline-fade 0.35s ease-out both;
+}
+
+@keyframes slide-in-left {
+  from {
+    transform: translateX(-20px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes slide-in-right {
+  from {
+    transform: translateX(20px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes timeline-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .timeline-center-line {
+    animation: none;
+  }
+  .rainbow-border {
+    animation: none;
+    border-color: #10b981;
+  }
+  .timeline-slide-left,
+  .timeline-slide-right,
+  .timeline-fade-in {
+    animation: none;
+  }
+}
+/* Flash highlight for scroll-to-parent-comment */
+.flash-highlight {
+  animation: flash-bg 2.5s ease-out;
+}
+@keyframes flash-bg {
+  0%, 30% { box-shadow: 0 0 25px rgba(139, 92, 246, 0.4), inset 0 0 0 1px rgba(139, 92, 246, 0.3); }
+  100% { box-shadow: none; }
+}
+
+/* Global page loading spinner overlay */
+.page-loading-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(10, 10, 15, 0.6);
+  backdrop-filter: blur(4px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+.page-loading-overlay.active {
+  opacity: 1;
+  pointer-events: all;
+}
+.page-spinner {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 3px solid rgba(139, 92, 246, 0.15);
+  border-top-color: rgba(139, 92, 246, 0.8);
+  animation: page-spin 0.7s linear infinite;
+  box-shadow: 0 0 20px rgba(139, 92, 246, 0.2);
+}
+@keyframes page-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Native date input dark theme — applies the OS-rendered calendar popup in dark mode.
+   Affects all <input type="date">, type="datetime-local", type="month", type="week", type="time".
+   Chrome/Edge/Safari respect color-scheme; Firefox 115+ also respects it. */
+input[type="date"],
+input[type="datetime-local"],
+input[type="month"],
+input[type="week"],
+input[type="time"] {
+  color-scheme: dark;
+}
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="datetime-local"]::-webkit-calendar-picker-indicator,
+input[type="month"]::-webkit-calendar-picker-indicator,
+input[type="week"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.85);
+  cursor: pointer;
+  opacity: 0.7;
+  transition: opacity 0.15s ease;
+}
+input[type="date"]::-webkit-calendar-picker-indicator:hover,
+input[type="datetime-local"]::-webkit-calendar-picker-indicator:hover,
+input[type="month"]::-webkit-calendar-picker-indicator:hover,
+input[type="week"]::-webkit-calendar-picker-indicator:hover,
+input[type="time"]::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+}
+
+/* Custom dropdown component listbox panel scrollbar */
+.dropdown-panel {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(139, 92, 246, 0.3) transparent;
+}
+.dropdown-panel::-webkit-scrollbar {
+  width: 6px;
+}
+.dropdown-panel::-webkit-scrollbar-thumb {
+  background: rgba(139, 92, 246, 0.3);
+  border-radius: 3px;
+}
+
+/* fullscreen mode — hide chrome, expand content */
+body.fullscreen-mode [data-app-header],
+body.fullscreen-mode footer {
+  display: none !important;
+}
+body.fullscreen-mode [data-app-content] {
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 1rem !important;
+}
+
+/* Re-enter fullscreen pill — fixed bottom-right when class is set but browser FS is exited */
+.fs-reenter-pill {
+  position: fixed;
+  bottom: 1rem;
+  right: 1rem;
+  z-index: 9998;
+  padding: 0.5rem 0.875rem;
+  border-radius: 9999px;
+  background: rgba(124, 58, 237, 0.2);
+  border: 1px solid rgba(139, 92, 246, 0.4);
+  color: rgb(196, 181, 253);
+  font-size: 0.75rem;
+  font-weight: 500;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 0 24px rgba(124, 58, 237, 0.2);
+  transition: all 150ms ease;
+}
+.fs-reenter-pill:hover {
+  background: rgba(124, 58, 237, 0.3);
+  border-color: rgba(139, 92, 246, 0.6);
+}

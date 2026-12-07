@@ -1,0 +1,53 @@
+{% extends "layouts/auth_shell.html" %}
+
+{% block title %}Access Workspace — {{ brand.site_name }}{% endblock %}
+
+{% block auth_width %}max-w-xl{% endblock %}
+
+{% block auth_content %}
+<div class="text-center mb-8">
+  <h1 class="text-2xl font-semibold text-white">Access your workspace</h1>
+  <p class="text-sm text-gray-500 mt-2">Enter your organization's workspace name</p>
+</div>
+
+{% if error %}
+<div class="mb-6 p-4 rounded-xl bg-red-500/10 border border-red-500/20" role="alert">
+  <p class="text-sm text-red-400">{{ error }}</p>
+</div>
+{% endif %}
+
+<form method="POST" class="space-y-5">
+  {% csrf_token %}
+
+  <div>
+    <label for="id_slug" class="block text-sm font-medium text-gray-300 mb-1.5">Workspace name</label>
+    <div class="flex items-stretch">
+      <span class="inline-flex items-center px-3 rounded-l-xl text-xs text-gray-500
+                    bg-white/[0.03] border border-r-0 border-white/10 select-none font-mono whitespace-nowrap">
+        {{ request.get_host }}/w/
+      </span>
+      <input type="text" name="slug" id="id_slug" required value="{{ slug|default:'' }}"
+        autocomplete="off" placeholder="your-org" class="flex-1 min-w-0 px-4 py-3 rounded-r-xl text-sm text-gray-100
+                    bg-white/5 border border-white/10
+                    placeholder:text-gray-500
+                    focus-visible:outline-none focus-visible:border-violet-500/50
+                    focus-visible:shadow-[0_0_20px_rgba(124,58,237,0.15)]
+                    focus-visible:bg-white/[0.08]
+                    transition-all duration-300">
+    </div>
+  </div>
+
+  <button type="submit" class="w-full px-5 py-2.5 rounded-xl font-medium text-sm text-white
+                 bg-gradient-to-r from-violet-600 to-blue-500
+                 hover:shadow-[0_0_30px_rgba(124,58,237,0.4)]
+                 hover:from-violet-500 hover:to-blue-400
+                 active:scale-[0.98]
+                 transition-all duration-300">
+    Continue
+  </button>
+</form>
+
+<p class="text-center text-sm text-gray-500 mt-6">
+  Don't know your workspace name? Contact your administrator.
+</p>
+{% endblock %}

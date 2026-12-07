@@ -1,0 +1,39 @@
+{# Hide shipped / declined checkboxes — persisted per user via AJAX #}
+<div class="flex items-center gap-4 text-sm text-gray-400" x-data="{
+  hideShipped: {{ hide_shipped|yesno:'true,false' }},
+  hideDeclined: {{ hide_declined|yesno:'true,false' }},
+  getCsrf() {
+    const m = document.cookie.match(/csrftoken=([^;]+)/);
+    return m ? m[1] : '';
+  },
+  async toggle(field) {
+    const res = await fetch('{% url "suggestion_hide_toggle" %}', {
+      method: 'POST',
+      headers: {
+        'X-CSRFToken': this.getCsrf(),
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: 'field=' + field,
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (field === 'hide_shipped') this.hideShipped = data.value;
+      else this.hideDeclined = data.value;
+      window.location.reload();
+    }
+  }
+}">
+  <span class="text-gray-500 text-xs font-medium">Hide:</span>
+  <label class="flex items-center gap-1.5 cursor-pointer select-none group">
+    <input type="checkbox" :checked="hideShipped" @change="toggle('hide_shipped')"
+           class="w-3.5 h-3.5 rounded border-white/20 bg-white/5 text-violet-500
+                  focus-visible:ring-violet-500/30 focus-visible:ring-offset-0 cursor-pointer">
+    <span class="text-xs group-hover:text-gray-300 transition-colors">Shipped</span>
+  </label>
+  <label class="flex items-center gap-1.5 cursor-pointer select-none group">
+    <input type="checkbox" :checked="hideDeclined" @change="toggle('hide_declined')"
+           class="w-3.5 h-3.5 rounded border-white/20 bg-white/5 text-violet-500
+                  focus-visible:ring-violet-500/30 focus-visible:ring-offset-0 cursor-pointer">
+    <span class="text-xs group-hover:text-gray-300 transition-colors">Declined</span>
+  </label>
+</div>

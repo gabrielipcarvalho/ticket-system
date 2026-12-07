@@ -1,0 +1,13 @@
+{{ brand.site_name }}
+==================
+
+{% block content %}{% endblock %}
+
+{% block cta_link %}View ticket: {{ payload.ticket_url }}{% endblock %}
+
+---
+This is an automated notification from {{ brand.site_name }}.
+Please do not reply to this email.
+{% if recipient.unsubscribe_url %}
+Unsubscribe: {{ recipient.unsubscribe_url }}
+{% endif %}

@@ -1,0 +1,22 @@
+{% extends "emails/_base_email.html" %}
+{% block preheader %}{{ payload.ticket_reference }} status changed to {{ payload.new_status }}.{% endblock %}
+{% block content %}
+<h2 style="margin:0 0 16px; font-size:16px; font-weight:600; color:#ffffff;">Status Updated</h2>
+<p style="margin:0 0 12px; font-size:14px; color:#9ca3af;">
+  The status of your ticket changed from <strong style="color:#ffffff;">{{ payload.old_status }}</strong> to <strong style="color:#ffffff;">{{ payload.new_status }}</strong>.
+</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
+<tr>
+<td style="padding:8px 0;">
+<span style="font-size:12px; color:#6b7280; text-transform:uppercase;">Reference</span><br>
+<span style="font-size:14px; color:#a78bfa; font-family:'Courier New', monospace;">{{ payload.ticket_reference }}</span>
+</td>
+</tr>
+<tr>
+<td style="padding:8px 0;">
+<span style="font-size:12px; color:#6b7280; text-transform:uppercase;">Title</span><br>
+<span style="font-size:14px; color:#ffffff;">{{ payload.ticket_title }}</span>
+</td>
+</tr>
+</table>
+{% endblock %}

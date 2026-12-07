@@ -1,0 +1,12 @@
+{% load ticket_tags %}
+{% if total_pages > 1 %}
+<nav aria-label="Pagination" class="flex items-center justify-center gap-4 mt-8">
+  {% if has_previous %}
+  <a href="{% query_string page=previous_page %}" class="px-3 py-1.5 rounded-lg text-sm text-gray-400 border border-white/10 hover:bg-white/5 hover:text-gray-200 transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500">Previous</a>
+  {% endif %}
+  <span class="text-sm text-gray-500">Page {{ current_page }} of {{ total_pages }}</span>
+  {% if has_next %}
+  <a href="{% query_string page=next_page %}" class="px-3 py-1.5 rounded-lg text-sm text-gray-400 border border-white/10 hover:bg-white/5 hover:text-gray-200 transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500">Next</a>
+  {% endif %}
+</nav>
+{% endif %}

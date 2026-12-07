@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block body %}
+<div class="min-h-screen flex items-center justify-center relative overflow-hidden">
+  <!-- Gradient orbs (§4.9) -->
+  <div class="fixed inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
+    <div class="orb-animated absolute rounded-full filter blur-[80px] opacity-15
+                w-[400px] h-[400px] bg-[#7C3AED] top-[10%] left-[20%]"></div>
+    <div class="orb-animated absolute rounded-full filter blur-[80px] opacity-15
+                w-[350px] h-[350px] bg-[#3B82F6] top-[60%] right-[15%]" style="animation-delay: -5s;"></div>
+    <div class="orb-animated absolute rounded-full filter blur-[80px] opacity-[0.08]
+                w-[300px] h-[300px] bg-[#10B981] bottom-[20%] left-[50%]" style="animation-delay: -10s;"></div>
+  </div>
+
+  <!-- Constellation canvas (§4.1) -->
+  <canvas id="constellation" class="absolute inset-0 w-full h-full opacity-40" aria-hidden="true"></canvas>
+
+  <!-- Gradient mesh background (§4.2) -->
+  <div class="absolute inset-0 pointer-events-none" aria-hidden="true" style="background:
+         radial-gradient(ellipse at 20% 50%, rgba(124, 58, 237, 0.08) 0%, transparent 50%),
+         radial-gradient(ellipse at 80% 20%, rgba(59, 130, 246, 0.06) 0%, transparent 50%),
+         radial-gradient(ellipse at 50% 80%, rgba(16, 185, 129, 0.04) 0%, transparent 50%);"></div>
+
+  <!-- Content card -->
+  <main id="main-content" tabindex="-1" class="relative z-10 w-full {% block auth_width %}max-w-md{% endblock %} mx-4">
+    <div class="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10
+                shadow-lg shadow-black/20 p-8">
+      {% block auth_content %}{% endblock %}
+    </div>
+  </main>
+</div>
+{% endblock %}

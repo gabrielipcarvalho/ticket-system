@@ -1,0 +1,97 @@
+{% load django_vite %}
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" class="dark">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script>if(location.protocol==='http:'&&!['localhost','127.0.0.1'].includes(location.hostname))location.replace(location.href.replace(/^http:/,'https:'));</script>
+  <link rel="icon" type="image/svg+xml" href="{% static brand.favicon_path %}">
+  <title>{% block title %}{{ brand.site_name }}{% endblock %}</title>
+  {% vite_hmr_client %}
+  {% vite_asset 'frontend/main.js' %}
+  {% block head_extra %}{% endblock %}
+</head>
+
+<body class="min-h-screen bg-[#0a0a0f] text-gray-300 antialiased font-sans" {% block body_attrs %}{% endblock %}>
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100]
+            focus:px-4 focus:py-2 focus:rounded-xl focus:text-sm focus:font-medium
+            focus:text-white focus:bg-gradient-to-r focus:from-violet-600 focus:to-blue-500
+            focus:shadow-glow-md focus:outline-none">
+    Skip to main content
+  </a>
+  {% include "partials/messages.html" %}
+  {% block body %}{% endblock %}
+
+  <!-- Global loading spinner overlay -->
+  <div id="page-loading-overlay" class="page-loading-overlay" aria-hidden="true">
+    <div class="page-spinner"></div>
+  </div>
+  <script>
+    (function () {
+      var overlay = document.getElementById('page-loading-overlay');
+      document.addEventListener('submit', function (e) {
+        // Skip forms whose submit was cancelled by another handler
+        // (e.g. Alpine @submit.prevent opening a confirmation modal).
+        if (e.defaultPrevented) return;
+        var form = e.target;
+        if (form.method && form.method.toUpperCase() === 'GET') return;
+        if (form.hasAttribute('hx-post') || form.hasAttribute('hx-put') || form.hasAttribute('hx-delete') || form.hasAttribute('hx-patch')) return;
+        var btn = form.querySelector('button[type="submit"], input[type="submit"]');
+        if (btn && !btn.disabled) {
+          btn.disabled = true;
+          btn.style.opacity = '0.6';
+          btn.style.cursor = 'wait';
+        }
+        if (overlay) {
+          overlay.classList.add('active');
+          overlay.setAttribute('aria-hidden', 'false');
+        }
+      });
+      window.addEventListener('pageshow', function (e) {
+        if (e.persisted && overlay) {
+          overlay.classList.remove('active');
+          overlay.setAttribute('aria-hidden', 'true');
+          document.querySelectorAll('button[disabled]').forEach(function (btn) {
+            btn.disabled = false;
+            btn.style.opacity = '';
+            btn.style.cursor = '';
+          });
+        }
+      });
+    })();
+  </script>
+
+  <script>
+    (function () {
+      function convertTimestamps() {
+        document.querySelectorAll('time[datetime]').forEach(function (el) {
+          var dt = new Date(el.getAttribute('datetime'));
+          if (isNaN(dt.getTime())) return;
+          var fmt = el.getAttribute('data-fmt') || 'datetime';
+          var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+          var m = months[dt.getMonth()];
+          var d = dt.getDate();
+          var y = dt.getFullYear();
+          var h = String(dt.getHours()).padStart(2, '0');
+          var min = String(dt.getMinutes()).padStart(2, '0');
+          if (fmt === 'date') {
+            el.textContent = m + ' ' + d + ', ' + y;
+          } else if (fmt === 'short') {
+            el.textContent = h + ':' + min;
+          } else {
+            el.textContent = m + ' ' + d + ', ' + y + ' ' + h + ':' + min;
+          }
+        });
+      }
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', convertTimestamps);
+      } else {
+        convertTimestamps();
+      }
+    })();
+  </script>
+</body>
+
+</html>

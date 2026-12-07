@@ -1,0 +1,124 @@
+{% extends "layouts/portal_shell.html" %}
+{% load ticket_tags %}
+
+{% block title %}Kanban Board — {{ brand.site_name }}{% endblock %}
+
+{% block content %}
+<div class="flex items-center justify-between mb-6">
+  <h1 class="text-2xl font-semibold text-white">Kanban Board</h1>
+  <div class="flex items-center gap-2">
+    <a href="{% url 'label_management' %}" class="px-3 py-1.5 text-sm font-medium rounded-lg text-gray-400 hover:text-white hover:bg-white/5 transition-all border border-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500">Manage Labels</a>
+    <a href="{% url 'staff_ticket_queue' %}{% query_string %}" class="px-3 py-1.5 text-sm font-medium rounded-lg text-gray-400 hover:text-white hover:bg-white/5 transition-all border border-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500">Table</a>
+    <span class="px-3 py-1.5 text-sm font-medium rounded-lg text-white bg-violet-600/20 border border-violet-500/30">Board</span>
+  </div>
+</div>
+
+{% if capped %}
+<div class="mb-4 px-4 py-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 text-sm" role="alert">
+  Showing first 500 tickets. Use filters to narrow results.
+</div>
+{% endif %}
+
+<form method="get" action="{% url 'kanban_board' %}" class="mb-6 space-y-3 relative z-20" role="search" aria-label="Filter board">
+  {% include "partials/_kanban_filter_bar.html" %}
+</form>
+
+<script>
+  window.kanbanBoardNavigate = function (key, val) {
+    var u = new URLSearchParams(window.location.search);
+    u.set(key, val);
+    window.location.href = '{% url "kanban_board" %}?' + u.toString();
+  };
+</script>
+
+<div class="mb-4 flex flex-wrap items-center gap-3 relative z-10">
+  <div class="flex items-center gap-2">
+    <label for="column-mode" class="text-xs font-medium text-gray-500 uppercase tracking-wider">Columns</label>
+    {% include "partials/_dropdown.html" with name="column_mode" id="column-mode" choices=column_mode_choices selected=column_mode width_class="w-auto min-w-[8rem]" on_change="window.kanbanBoardNavigate('column_mode', this.selected)" %}
+  </div>
+  <div class="hidden sm:flex items-center gap-2">
+    <label for="swimlane-mode" class="text-xs font-medium text-gray-500 uppercase tracking-wider">Swimlanes</label>
+    {% include "partials/_dropdown.html" with name="swimlane" id="swimlane-mode" choices=swimlane_choices_annotated selected=swimlane_mode width_class="w-auto min-w-[10rem]" on_change="window.kanbanBoardNavigate('swimlane', this.selected)" %}
+  </div>
+  <div class="flex items-center gap-2">
+    <label for="sort-key" class="text-xs font-medium text-gray-500 uppercase tracking-wider">Sort</label>
+    {% include "partials/_dropdown.html" with name="sort" id="sort-key" choices=sort_choices selected=sort_key width_class="w-auto min-w-[8rem]" on_change="window.kanbanBoardNavigate('sort', this.selected)" %}
+    <button type="button" onclick="var u=new URLSearchParams(window.location.search);u.set('sort_dir',u.get('sort_dir')==='asc'?'desc':'asc');window.location.href='{% url 'kanban_board' %}?'+u.toString()" class="px-2 py-1.5 text-sm rounded-lg text-gray-400 hover:text-white hover:bg-white/5 border border-white/10 transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500" aria-label="Toggle sort direction" title="{% if sort_direction == 'desc' %}Descending{% else %}Ascending{% endif %}">
+      {% if sort_direction == "desc" %}<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>{% else %}<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" /></svg>{% endif %}
+    </button>
+  </div>
+</div>
+
+{% if board_data.total_tickets == 0 %}
+<div class="flex flex-col items-center justify-center py-16 px-6 text-center">
+  <div class="w-20 h-20 rounded-2xl bg-gradient-to-br from-violet-500/10 to-blue-500/10 border border-violet-500/20 flex items-center justify-center mb-5 shadow-[0_0_30px_rgba(124,58,237,0.1)]">
+    <svg class="w-10 h-10 text-violet-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M9 17.25v1.007a3 3 0 01-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0115 18.257V17.25m6-12V15a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 15V5.25m18 0A2.25 2.25 0 0018.75 3H5.25A2.25 2.25 0 003 5.25m18 0V12a9 9 0 11-18 0V5.25" />
+    </svg>
+  </div>
+  <h3 class="text-xl font-semibold text-white">No tickets found</h3>
+  <p class="text-sm text-gray-400 mt-2">{% if search_query or status_filter or urgency_filter or pathway_filter or org_filter or assignee_filter %}No tickets match your filters. <a href="{% url 'kanban_board' %}" class="text-violet-400 hover:text-violet-300 transition-colors">Clear filters</a>{% else %}The board is empty.{% endif %}</p>
+</div>
+{% else %}
+
+{# ── Desktop: horizontal columns ── #}
+<div class="hidden sm:block">
+{% for swimlane in board_data.swimlanes %}
+{% if board_data.swimlane_mode != "none" %}
+<div x-data="{ collapsed: false }" class="mb-6">
+  <button @click="collapsed = !collapsed" :aria-expanded="!collapsed" class="flex items-center gap-2 mb-3 text-sm font-medium text-gray-300 hover:text-white transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500">
+    <svg :class="collapsed ? '-rotate-90' : ''" class="w-4 h-4 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+    {{ swimlane.label }}
+    <span class="text-xs text-gray-500">({{ swimlane.total }})</span>
+  </button>
+  <div x-show="!collapsed" x-transition class="grid gap-4" style="grid-template-columns: repeat({{ board_data.column_headers|length }}, minmax(260px, 1fr));">
+    {% for col in swimlane.columns %}
+    <div class="min-h-[200px]">
+      <div class="flex items-center justify-between mb-2 px-1">
+        <span class="text-xs font-semibold uppercase tracking-wider {{ col.accent_class }}">{{ col.label }}</span>
+        <div class="flex items-center gap-1"><span class="text-xs text-gray-500 bg-white/5 px-2 py-0.5 rounded-full">{{ col.count }}</span>{% if col.wip_exceeded %}<span class="text-[10px] text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded px-1 py-0.5">WIP: {{ col.count }}/{{ col.wip_limit }}</span>{% endif %}</div>
+      </div>
+      <div class="space-y-2">
+        {% for tid in col.ticket_ids %}{% with t=tickets_by_id|dict_lookup:tid %}{% if t %}{% include "partials/_kanban_card.html" with ticket=t %}{% endif %}{% endwith %}{% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% else %}
+<div class="grid gap-4" style="grid-template-columns: repeat({{ board_data.column_headers|length }}, minmax(260px, 1fr));">
+  {% for col in swimlane.columns %}
+  <div class="min-h-[200px]">
+    <div class="flex items-center justify-between mb-2 px-1">
+      <span class="text-xs font-semibold uppercase tracking-wider {{ col.accent_class }}">{{ col.label }}</span>
+      <span class="text-xs text-gray-500 bg-white/5 px-2 py-0.5 rounded-full">{{ col.count }}</span>
+    </div>
+    <div class="space-y-2">
+      {% for tid in col.ticket_ids %}{% with t=tickets_by_id|dict_lookup:tid %}{% if t %}{% include "partials/_kanban_card.html" with ticket=t %}{% endif %}{% endwith %}{% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endfor %}
+</div>
+
+{# ── Mobile: tabbed single-column ── #}
+<div class="sm:hidden" x-data="{ activeTab: '{{ board_data.column_headers.0.key }}' }">
+  <div class="flex gap-1 mb-4 overflow-x-auto pb-2" role="tablist" aria-label="Board columns">
+    {% for col in board_data.column_headers %}
+    <button @click="activeTab = '{{ col.key }}'" :class="activeTab === '{{ col.key }}' ? 'bg-violet-600/20 text-violet-300 border-violet-500/30' : 'text-gray-400 border-white/10 hover:bg-white/5'" class="px-3 py-1.5 text-xs font-medium rounded-lg border whitespace-nowrap transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500" role="tab" :aria-selected="activeTab === '{{ col.key }}'" aria-controls="panel-{{ col.key }}">{{ col.label }} <span class="text-gray-500">({{ col.count }})</span></button>
+    {% endfor %}
+  </div>
+  {% for hdr in board_data.column_headers %}
+  <div x-show="activeTab === '{{ hdr.key }}'" id="panel-{{ hdr.key }}" role="tabpanel" class="space-y-2">
+    {% for swimlane in board_data.swimlanes %}{% for col in swimlane.columns %}{% if col.key == hdr.key %}{% for tid in col.ticket_ids %}{% with t=tickets_by_id|dict_lookup:tid %}{% if t %}{% include "partials/_kanban_card.html" with ticket=t %}{% endif %}{% endwith %}{% endfor %}{% endif %}{% endfor %}{% endfor %}
+    {% if hdr.count == 0 %}
+    <p class="text-sm text-gray-500 text-center py-8">No tickets</p>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+{% endif %}
+{% endblock %}

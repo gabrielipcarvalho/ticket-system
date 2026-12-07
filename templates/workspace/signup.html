@@ -1,0 +1,112 @@
+{% extends "layouts/auth_shell.html" %}
+
+{% block title %}Sign Up — {{ org.name }}{% endblock %}
+
+{% block auth_content %}
+<div class="text-center mb-8">
+  <h1 class="text-2xl font-semibold text-white">Create your {{ org.name }} account</h1>
+  <p class="text-sm text-gray-500 mt-2">Fill in your details to get started</p>
+</div>
+
+{% if form.non_field_errors %}
+<div class="mb-6 p-4 rounded-xl bg-red-500/10 border border-red-500/20" role="alert">
+  {% for error in form.non_field_errors %}
+  <p class="text-sm text-red-400">{{ error }}</p>
+  {% endfor %}
+</div>
+{% endif %}
+
+<form method="POST" class="space-y-5">
+  {% csrf_token %}
+
+  <div>
+    <label for="id_email" class="block text-sm font-medium text-gray-300 mb-1.5">Email</label>
+    <input type="email" name="email" id="id_email" required value="{{ form.email.value|default:'' }}"
+      autocomplete="email" placeholder="you@example.com" class="w-full px-4 py-3 rounded-xl text-sm text-gray-100
+                  bg-white/5 border border-white/10
+                  placeholder:text-gray-500
+                  focus-visible:outline-none focus-visible:border-violet-500/50
+                  focus-visible:shadow-[0_0_20px_rgba(124,58,237,0.15)]
+                  focus-visible:bg-white/[0.08]
+                  transition-all duration-300">
+    {% if form.email.errors %}
+    <p class="text-sm text-red-400 mt-1">{{ form.email.errors.0 }}</p>
+    {% endif %}
+  </div>
+
+  <div class="grid grid-cols-2 gap-4">
+    <div>
+      <label for="id_first_name" class="block text-sm font-medium text-gray-300 mb-1.5">First name</label>
+      <input type="text" name="first_name" id="id_first_name" required value="{{ form.first_name.value|default:'' }}"
+        autocomplete="given-name" maxlength="150" placeholder="Jane" class="w-full px-4 py-3 rounded-xl text-sm text-gray-100
+                    bg-white/5 border border-white/10
+                    placeholder:text-gray-500
+                    focus-visible:outline-none focus-visible:border-violet-500/50
+                    focus-visible:shadow-[0_0_20px_rgba(124,58,237,0.15)]
+                    focus-visible:bg-white/[0.08]
+                    transition-all duration-300">
+      {% if form.first_name.errors %}
+      <p class="text-sm text-red-400 mt-1">{{ form.first_name.errors.0 }}</p>
+      {% endif %}
+    </div>
+    <div>
+      <label for="id_last_name" class="block text-sm font-medium text-gray-300 mb-1.5">Last name</label>
+      <input type="text" name="last_name" id="id_last_name" required value="{{ form.last_name.value|default:'' }}"
+        autocomplete="family-name" maxlength="150" placeholder="Smith" class="w-full px-4 py-3 rounded-xl text-sm text-gray-100
+                    bg-white/5 border border-white/10
+                    placeholder:text-gray-500
+                    focus-visible:outline-none focus-visible:border-violet-500/50
+                    focus-visible:shadow-[0_0_20px_rgba(124,58,237,0.15)]
+                    focus-visible:bg-white/[0.08]
+                    transition-all duration-300">
+      {% if form.last_name.errors %}
+      <p class="text-sm text-red-400 mt-1">{{ form.last_name.errors.0 }}</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div>
+    <label for="id_password1" class="block text-sm font-medium text-gray-300 mb-1.5">Password</label>
+    <input type="password" name="password1" id="id_password1" required autocomplete="new-password"
+      placeholder="Enter a strong password" class="w-full px-4 py-3 rounded-xl text-sm text-gray-100
+                  bg-white/5 border border-white/10
+                  placeholder:text-gray-500
+                  focus-visible:outline-none focus-visible:border-violet-500/50
+                  focus-visible:shadow-[0_0_20px_rgba(124,58,237,0.15)]
+                  focus-visible:bg-white/[0.08]
+                  transition-all duration-300">
+    {% if form.password1.errors %}
+    <p class="text-sm text-red-400 mt-1">{{ form.password1.errors.0 }}</p>
+    {% endif %}
+  </div>
+
+  <div>
+    <label for="id_password2" class="block text-sm font-medium text-gray-300 mb-1.5">Confirm password</label>
+    <input type="password" name="password2" id="id_password2" required autocomplete="new-password"
+      placeholder="Repeat your password" class="w-full px-4 py-3 rounded-xl text-sm text-gray-100
+                  bg-white/5 border border-white/10
+                  placeholder:text-gray-500
+                  focus-visible:outline-none focus-visible:border-violet-500/50
+                  focus-visible:shadow-[0_0_20px_rgba(124,58,237,0.15)]
+                  focus-visible:bg-white/[0.08]
+                  transition-all duration-300">
+    {% if form.password2.errors %}
+    <p class="text-sm text-red-400 mt-1">{{ form.password2.errors.0 }}</p>
+    {% endif %}
+  </div>
+
+  <button type="submit" class="w-full px-5 py-2.5 rounded-xl font-medium text-sm text-white
+                 bg-gradient-to-r from-violet-600 to-blue-500
+                 hover:shadow-[0_0_30px_rgba(124,58,237,0.4)]
+                 hover:from-violet-500 hover:to-blue-400
+                 active:scale-[0.98]
+                 transition-all duration-300">
+    Create account
+  </button>
+</form>
+
+<p class="text-center text-sm text-gray-500 mt-6">
+  Already have an account?
+  <a href="{% url 'workspace_login' slug=slug %}" class="text-violet-400 hover:text-violet-300 transition-colors">Sign in</a>
+</p>
+{% endblock %}

@@ -1,0 +1,1037 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ brand.site_name }} — {{ brand.tagline }}{% endblock %}
+
+{% block body %}
+{# Opaque wrapper — covers the fixed brand reveal behind all page content #}
+<div class="relative z-[1] bg-[#0a0a0f]">
+
+  {# ─── Floating gradient orbs (§4.9) ─── #}
+  <div class="fixed inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
+    <div class="orb-animated absolute rounded-full filter blur-[100px] opacity-[0.12]
+              w-[500px] h-[500px] bg-[#7C3AED] top-[5%] left-[15%]"></div>
+    <div class="orb-animated absolute rounded-full filter blur-[100px] opacity-[0.10]
+              w-[450px] h-[450px] bg-[#3B82F6] top-[50%] right-[10%]" style="animation-delay:-5s;"></div>
+    <div class="orb-animated absolute rounded-full filter blur-[100px] opacity-[0.06]
+              w-[400px] h-[400px] bg-[#10B981] bottom-[10%] left-[40%]" style="animation-delay:-10s;"></div>
+    <div class="orb-animated absolute rounded-full filter blur-[120px] opacity-[0.08]
+              w-[350px] h-[350px] bg-[#22D3EE] top-[30%] left-[60%]" style="animation-delay:-7s;"></div>
+  </div>
+
+  {# ─── Constellation canvas (§4.1) ─── #}
+  <canvas id="constellation" class="fixed inset-0 w-full h-full opacity-70 pointer-events-none"
+    aria-hidden="true"></canvas>
+
+  {# ─── Gradient mesh (§4.2) ─── #}
+  <div class="fixed inset-0 pointer-events-none" aria-hidden="true" style="background:
+     radial-gradient(ellipse at 20% 50%, rgba(124,58,237,0.06) 0%, transparent 50%),
+     radial-gradient(ellipse at 80% 20%, rgba(59,130,246,0.05) 0%, transparent 50%),
+     radial-gradient(ellipse at 50% 80%, rgba(16,185,129,0.03) 0%, transparent 50%);"></div>
+
+  {# ── NAV (Enhancement 1: scroll-aware glassmorphic floating header) ── #}
+  <div class="fixed top-0 inset-x-0 z-50 flex justify-center transition-all duration-500 ease-out"
+    x-data="{ scrolled: false }" @scroll.window="scrolled = window.scrollY > 30"
+    :class="scrolled ? 'px-4 sm:px-6 pt-3' : 'px-0 pt-0'">
+    <nav :class="scrolled
+       ? 'bg-[#0B0F1A]/50 backdrop-blur-xl border border-white/[0.08] shadow-lg shadow-black/20 py-2 rounded-2xl max-w-5xl'
+       : 'bg-transparent border-b border-transparent py-4 max-w-full'"
+      class="w-full transition-all duration-500 ease-out">
+      <div class="max-w-7xl mx-auto px-6 flex items-center justify-between">
+        <a href="/" class="flex items-center gap-3 group">
+          <img :class="scrolled ? 'h-8' : 'h-10'" src="{% static brand.logo_path %}" alt="{{ brand.site_name }}" class="transition-all duration-300">
+        </a>
+
+        <div class="hidden md:flex items-center gap-8">
+          <a href="#features" class="text-sm text-gray-400 hover:text-white transition-colors duration-200">Features</a>
+          <a href="#how-it-works" class="text-sm text-gray-400 hover:text-white transition-colors duration-200">How it
+            works</a>
+          <a href="#clients" class="text-sm text-gray-400 hover:text-white transition-colors duration-200">For
+            clients</a>
+        </div>
+
+        <div class="flex items-center">
+          <a href="{% url 'workspace_entry' %}" class="text-sm font-medium text-white px-5 py-2 rounded-xl
+                bg-gradient-to-r from-violet-600 to-blue-500
+                hover:shadow-[0_0_30px_rgba(124,58,237,0.4)]
+                hover:from-violet-500 hover:to-blue-400
+                active:scale-[0.97] transition-all duration-300">
+            Access your workspace
+          </a>
+        </div>
+      </div>
+    </nav>
+  </div>
+
+  {# ── HERO (Enhancement 5a: page-load entrance animation) ── #}
+  <section class="relative z-10 pt-32 pb-20 sm:pt-40 sm:pb-28" x-data="{ loaded: false }"
+    x-init="setTimeout(() => loaded = true, 100)">
+    <div class="max-w-7xl mx-auto px-6 text-center">
+      {# Badge #}
+      <div :class="loaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'" class="transition-all duration-500 ease-out delay-[0ms]
+                inline-flex items-center gap-2 px-4 py-1.5 rounded-full
+                bg-white/5 border border-white/10 text-xs font-medium text-gray-400 mb-8
+                backdrop-blur-sm">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        Now live — Intelligent support for {{ brand.company_name }} clients
+      </div>
+
+      {# Headline (Enhancement 4a: animated gradient text) #}
+      <h1 :class="loaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'" class="transition-all duration-600 ease-out delay-[150ms]
+               text-4xl sm:text-5xl md:text-7xl font-bold tracking-tight leading-[1.1] mb-6">
+        <span class="text-white">Enterprise Support,</span><br>
+        <span class="gradient-text-animate">Reimagined</span>
+      </h1>
+
+      {# Subtitle (Enhancement 4c: keyword glow) #}
+      <p :class="loaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'" class="transition-all duration-600 ease-out delay-[300ms]
+              max-w-2xl mx-auto text-lg sm:text-xl text-gray-400 leading-relaxed mb-10">
+        <span class="text-violet-400 font-semibold"
+          style="text-shadow: 0 0 20px rgba(124,58,237,0.4);">AI-powered</span>
+        ticket management built for
+        <span class="text-gray-200 font-medium">{{ brand.product_name }}</span> clients.
+        Smart triage, real-time tracking, and seamless resolution &mdash;
+        all in one beautiful portal.
+      </p>
+
+      {# CTA buttons #}
+      <div :class="loaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'" class="transition-all duration-600 ease-out delay-[450ms]
+                flex flex-col sm:flex-row items-center justify-center gap-4">
+        <a href="{% url 'workspace_entry' %}" class="group inline-flex items-center gap-2 px-8 py-3.5 rounded-xl font-medium text-white
+                  bg-gradient-to-r from-violet-600 to-blue-500
+                  hover:shadow-[0_0_40px_rgba(124,58,237,0.5)]
+                  hover:from-violet-500 hover:to-blue-400
+                  active:scale-[0.97] transition-all duration-300 text-base">
+          Start for free
+          <svg class="w-4 h-4 group-hover:translate-x-0.5 transition-transform" fill="none" viewBox="0 0 24 24"
+            stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+          </svg>
+        </a>
+        <a href="#features" class="inline-flex items-center gap-2 px-8 py-3.5 rounded-xl font-medium text-gray-300
+                  bg-white/5 border border-white/10
+                  hover:bg-white/10 hover:border-white/20
+                  active:scale-[0.97] transition-all duration-300 text-base backdrop-blur-sm">
+          See how it works
+        </a>
+      </div>
+
+      {# Hero visual — Glassmorphic mockup card (Enhancement 5: entrance animation) #}
+      <div :class="loaded ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-8 scale-[0.97]'"
+        class="transition-all duration-800 ease-out delay-[600ms] mt-16 sm:mt-20 relative max-w-4xl mx-auto">
+        <div
+          class="absolute -inset-4 bg-gradient-to-r from-violet-600/20 via-blue-500/20 to-cyan-400/20 rounded-3xl blur-2xl opacity-60"
+          aria-hidden="true"></div>
+
+        <div
+          class="relative bg-white/[0.04] backdrop-blur-xl rounded-2xl border border-white/[0.08] shadow-2xl shadow-black/40 overflow-hidden">
+          {# Title bar #}
+          <div class="flex items-center gap-2 px-5 py-3 border-b border-white/[0.06] bg-white/[0.02]">
+            <div class="flex gap-1.5">
+              <div class="w-3 h-3 rounded-full bg-red-500/60"></div>
+              <div class="w-3 h-3 rounded-full bg-amber-500/60"></div>
+              <div class="w-3 h-3 rounded-full bg-emerald-500/60"></div>
+            </div>
+            <div class="flex-1 text-center">
+              <span class="text-xs text-gray-500 font-mono">{{ request.get_host }}</span>
+            </div>
+          </div>
+
+          {# Mock dashboard content #}
+          <div class="p-6 sm:p-8">
+            {# Stats row #}
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+              <div class="bg-white/[0.03] rounded-xl border border-white/[0.06] p-4">
+                <p class="text-xs text-gray-500 mb-1">Open tickets</p>
+                <p class="text-2xl font-bold text-white">12</p>
+                <p class="text-xs text-emerald-400 mt-1">&#8595; 18% this week</p>
+              </div>
+              <div class="bg-white/[0.03] rounded-xl border border-white/[0.06] p-4">
+                <p class="text-xs text-gray-500 mb-1">Avg. response</p>
+                <p class="text-2xl font-bold text-white">2.4h</p>
+                <p class="text-xs text-emerald-400 mt-1">&#8595; 0.8h faster</p>
+              </div>
+              <div class="bg-white/[0.03] rounded-xl border border-white/[0.06] p-4 hidden sm:block">
+                <p class="text-xs text-gray-500 mb-1">Resolution rate</p>
+                <p class="text-2xl font-bold text-white">94%</p>
+                <p class="text-xs text-emerald-400 mt-1">&#8593; 3% this month</p>
+              </div>
+              <div class="bg-white/[0.03] rounded-xl border border-white/[0.06] p-4 hidden sm:block">
+                <p class="text-xs text-gray-500 mb-1">Client satisfaction</p>
+                <p class="text-2xl font-bold text-white">4.9</p>
+                <p class="text-xs text-gray-400 mt-1">/5.0 rating</p>
+              </div>
+            </div>
+
+            {# Mock ticket rows #}
+            <div class="space-y-2">
+              <div class="flex items-center gap-4 px-4 py-3 rounded-xl bg-white/[0.02] border border-white/[0.04]">
+                <span class="w-2 h-2 rounded-full bg-red-400 shrink-0"></span>
+                <span class="text-sm text-gray-300 flex-1 truncate">Dashboard export failing for Q4 reports</span>
+                <span class="text-xs font-mono text-gray-500 hidden sm:inline">TK-0042</span>
+                <span
+                  class="text-xs px-2 py-0.5 rounded-full bg-red-500/10 text-red-400 border border-red-500/20">Critical</span>
+              </div>
+              <div class="flex items-center gap-4 px-4 py-3 rounded-xl bg-white/[0.02] border border-white/[0.04]">
+                <span class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+                <span class="text-sm text-gray-300 flex-1 truncate">Add bulk import for customer records</span>
+                <span class="text-xs font-mono text-gray-500 hidden sm:inline">TK-0041</span>
+                <span
+                  class="text-xs px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">High</span>
+              </div>
+              <div class="flex items-center gap-4 px-4 py-3 rounded-xl bg-white/[0.02] border border-white/[0.04]">
+                <span class="w-2 h-2 rounded-full bg-blue-400 shrink-0"></span>
+                <span class="text-sm text-gray-300 flex-1 truncate">How do I schedule automated report exports?</span>
+                <span class="text-xs font-mono text-gray-500 hidden sm:inline">TK-0040</span>
+                <span
+                  class="text-xs px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20">Normal</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {# ── TRUSTED BY (scroll reveal) ── #}
+  <section class="relative z-10 py-12 border-y border-white/[0.04]" x-data="{ visible: false }"
+    x-intersect:enter.half="visible = true">
+    <div class="max-w-7xl mx-auto px-6" :class="visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'"
+      class="transition-all duration-500 ease-out">
+      <p class="text-center text-sm text-gray-500 mb-8 tracking-wide uppercase">
+        Trusted by teams like yours
+      </p>
+      <div class="flex flex-wrap items-center justify-center gap-x-12 gap-y-6 opacity-40">
+        <span class="text-lg font-semibold text-gray-400 tracking-tight">Acme Corp</span>
+        <span class="text-lg font-semibold text-gray-400 tracking-tight">Globex</span>
+        <span class="text-lg font-semibold text-gray-400 tracking-tight">Initech</span>
+        <span class="text-lg font-semibold text-gray-400 tracking-tight">Northwind</span>
+      </div>
+    </div>
+  </section>
+
+  {# ── FEATURES (scroll reveal + degradé heading + staggered cards) ── #}
+  <section id="features" class="relative z-10 py-24 sm:py-32" x-data="{ visible: false }"
+    x-intersect:enter.half="visible = true">
+    <div class="max-w-7xl mx-auto px-6">
+      <div :class="visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'"
+        class="transition-all duration-700 ease-out text-center mb-16">
+        <p class="text-sm font-medium text-violet-400 tracking-wide uppercase mb-3">Features</p>
+        <h2 class="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight mb-4
+                 bg-gradient-to-r from-white to-gray-500 bg-clip-text text-transparent">
+          Everything you need, nothing you don't
+        </h2>
+        <p class="max-w-xl mx-auto text-gray-400 text-lg">
+          Purpose-built for multi-client software support with intelligent automation at every step.
+        </p>
+      </div>
+
+      {# Feature grid (staggered entrance) #}
+      <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+        {# Feature 1 — AI Triage #}
+        <div :class="visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'" class="transition-all duration-500 ease-out delay-[0ms]
+                  group bg-white/[0.03] backdrop-blur-sm rounded-2xl border border-white/[0.06] p-7
+                  hover:bg-white/[0.06] hover:border-white/[0.12] hover:shadow-[0_0_40px_rgba(139,92,246,0.08)]">
+          <div class="w-12 h-12 rounded-xl bg-violet-500/10 border border-violet-500/20 flex items-center justify-center mb-5
+                    group-hover:shadow-[0_0_20px_rgba(139,92,246,0.3)] transition-shadow duration-500">
+            <svg class="w-6 h-6 text-violet-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+              stroke-width="1.5">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.455 2.456L21.75 6l-1.036.259a3.375 3.375 0 00-2.455 2.456zM16.894 20.567L16.5 21.75l-.394-1.183a2.25 2.25 0 00-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 001.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 001.423 1.423l1.183.394-1.183.394a2.25 2.25 0 00-1.423 1.423z" />
+            </svg>
+          </div>
+          <h3 class="text-lg font-semibold text-white mb-2">AI-Powered Triage</h3>
+          <p class="text-sm text-gray-400 leading-relaxed">
+            Tickets are automatically classified by urgency, category, and client context &mdash; routing issues to the
+            right team instantly.
+          </p>
+        </div>
+
+        {# Feature 2 — Multi-Client #}
+        <div :class="visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'" class="transition-all duration-500 ease-out delay-[100ms]
+                  group bg-white/[0.03] backdrop-blur-sm rounded-2xl border border-white/[0.06] p-7
+                  hover:bg-white/[0.06] hover:border-white/[0.12] hover:shadow-[0_0_40px_rgba(59,130,246,0.08)]">
+          <div class="w-12 h-12 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center mb-5
+                    group-hover:shadow-[0_0_20px_rgba(59,130,246,0.3)] transition-shadow duration-500">
+            <svg class="w-6 h-6 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21M3 3h12m-.75 4.5H21m-3.75 0h.008v.008h-.008V7.5zm0 3h.008v.008h-.008v-.008zm0 3h.008v.008h-.008v-.008z" />
+            </svg>
+          </div>
+          <h3 class="text-lg font-semibold text-white mb-2">Multi-Client Architecture</h3>
+          <p class="text-sm text-gray-400 leading-relaxed">
+            Each organization gets isolated visibility with role-based access. Manage every client
+            from one portal.
+          </p>
+        </div>
+
+        {# Feature 3 — Real-time Tracking #}
+        <div :class="visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'" class="transition-all duration-500 ease-out delay-[200ms]
+                  group bg-white/[0.03] backdrop-blur-sm rounded-2xl border border-white/[0.06] p-7
+                  hover:bg-white/[0.06] hover:border-white/[0.12] hover:shadow-[0_0_40px_rgba(16,185,129,0.08)]">
+          <div class="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mb-5
+                    group-hover:shadow-[0_0_20px_rgba(16,185,129,0.3)] transition-shadow duration-500">
+            <svg class="w-6 h-6 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+              stroke-width="1.5">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M3.75 3v11.25A2.25 2.25 0 006 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0118 16.5h-2.25m-7.5 0h7.5m-7.5 0l-1 3m8.5-3l1 3m0 0l.5 1.5m-.5-1.5h-9.5m0 0l-.5 1.5m.75-9l3-3 2.148 2.148A12.061 12.061 0 0116.5 7.605" />
+            </svg>
+          </div>
+          <h3 class="text-lg font-semibold text-white mb-2">Real-Time Tracking</h3>
+          <p class="text-sm text-gray-400 leading-relaxed">
+            Live status updates, SLA progress bars, and instant notifications keep everyone informed without chasing
+            emails.
+          </p>
+        </div>
+
+        {# Feature 4 — Smart Pathways #}
+        <div :class="visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'" class="transition-all duration-500 ease-out delay-[300ms]
+                  group bg-white/[0.03] backdrop-blur-sm rounded-2xl border border-white/[0.06] p-7
+                  hover:bg-white/[0.06] hover:border-white/[0.12] hover:shadow-[0_0_40px_rgba(34,211,238,0.08)]">
+          <div class="w-12 h-12 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center mb-5
+                    group-hover:shadow-[0_0_20px_rgba(34,211,238,0.3)] transition-shadow duration-500">
+            <svg class="w-6 h-6 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
+            </svg>
+          </div>
+          <h3 class="text-lg font-semibold text-white mb-2">Smart Pathways</h3>
+          <p class="text-sm text-gray-400 leading-relaxed">
+            Issues, requests, questions, and suggestions &mdash; each follows a tailored workflow with
+            the right fields and routing.
+          </p>
+        </div>
+
+        {# Feature 5 — Secure Files #}
+        <div :class="visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'" class="transition-all duration-500 ease-out delay-[400ms]
+                  group bg-white/[0.03] backdrop-blur-sm rounded-2xl border border-white/[0.06] p-7
+                  hover:bg-white/[0.06] hover:border-white/[0.12] hover:shadow-[0_0_40px_rgba(251,191,36,0.08)]">
+          <div class="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center mb-5
+                    group-hover:shadow-[0_0_20px_rgba(251,191,36,0.3)] transition-shadow duration-500">
+            <svg class="w-6 h-6 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+              stroke-width="1.5">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+            </svg>
+          </div>
+          <h3 class="text-lg font-semibold text-white mb-2">Secure File Sharing</h3>
+          <p class="text-sm text-gray-400 leading-relaxed">
+            Attach screenshots, logs, and documents with signed URLs via Supabase storage. No sensitive data in plain
+            URLs.
+          </p>
+        </div>
+
+        {# Feature 6 — Beautiful UI #}
+        <div :class="visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'" class="transition-all duration-500 ease-out delay-[500ms]
+                  group bg-white/[0.03] backdrop-blur-sm rounded-2xl border border-white/[0.06] p-7
+                  hover:bg-white/[0.06] hover:border-white/[0.12] hover:shadow-[0_0_40px_rgba(244,114,182,0.08)]">
+          <div class="w-12 h-12 rounded-xl bg-pink-500/10 border border-pink-500/20 flex items-center justify-center mb-5
+                    group-hover:shadow-[0_0_20px_rgba(244,114,182,0.3)] transition-shadow duration-500">
+            <svg class="w-6 h-6 text-pink-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M9.53 16.122a3 3 0 00-5.78 1.128 2.25 2.25 0 01-2.4 2.245 4.5 4.5 0 008.4-2.245c0-.399-.078-.78-.22-1.128zm0 0a15.998 15.998 0 003.388-1.62m-5.043-.025a15.994 15.994 0 011.622-3.395m3.42 3.42a15.995 15.995 0 004.764-4.648l3.876-5.814a1.151 1.151 0 00-1.597-1.597L14.146 6.32a15.996 15.996 0 00-4.649 4.764m3.42 3.42a6.776 6.776 0 00-3.42-3.42" />
+            </svg>
+          </div>
+          <h3 class="text-lg font-semibold text-white mb-2">Crafted Interface</h3>
+          <p class="text-sm text-gray-400 leading-relaxed">
+            Glassmorphic design, smooth transitions, dark-first UI built with Tailwind CSS, HTMX, and Alpine.js &mdash;
+            fast and beautiful.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {# ── HOW IT WORKS (scroll reveal + degradé + staggered steps) ── #}
+  <section id="how-it-works" class="relative z-10 py-24 sm:py-32" x-data="{ visible: false }"
+    x-intersect:enter.half="visible = true">
+    <div class="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-violet-500/30 to-transparent"></div>
+
+    <div class="max-w-7xl mx-auto px-6">
+      <div :class="visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'"
+        class="transition-all duration-700 ease-out text-center mb-16">
+        <p class="text-sm font-medium text-blue-400 tracking-wide uppercase mb-3">How it works</p>
+        <h2 class="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight mb-4
+                 bg-gradient-to-r from-white to-gray-500 bg-clip-text text-transparent">
+          Three steps to resolution
+        </h2>
+        <p class="max-w-xl mx-auto text-gray-400 text-lg">
+          From submission to solution, every ticket follows an intelligent pipeline.
+        </p>
+      </div>
+
+      <div class="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
+        {# Step 1 #}
+        <div :class="visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'"
+          class="transition-all duration-600 ease-out delay-[0ms] relative text-center">
+          <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-violet-600/20 to-violet-600/5 border border-violet-500/20
+                    flex items-center justify-center mb-6">
+            <span
+              class="text-2xl font-bold bg-gradient-to-br from-violet-400 to-violet-300 bg-clip-text text-transparent">1</span>
+          </div>
+          <h3 class="text-lg font-semibold text-white mb-2">Submit</h3>
+          <p class="text-sm text-gray-400 leading-relaxed">
+            Choose a pathway &mdash; issue, request, question, or suggestion &mdash; and describe your need
+            with
+            optional file attachments.
+          </p>
+          <div
+            class="hidden md:block absolute top-8 left-[calc(50%+40px)] w-[calc(100%-80px)] h-px bg-gradient-to-r from-violet-500/30 to-blue-500/30"
+            aria-hidden="true"></div>
+        </div>
+
+        {# Step 2 #}
+        <div :class="visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'"
+          class="transition-all duration-600 ease-out delay-[200ms] relative text-center">
+          <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-blue-600/20 to-blue-600/5 border border-blue-500/20
+                    flex items-center justify-center mb-6">
+            <span
+              class="text-2xl font-bold bg-gradient-to-br from-blue-400 to-blue-300 bg-clip-text text-transparent">2</span>
+          </div>
+          <h3 class="text-lg font-semibold text-white mb-2">Classify</h3>
+          <p class="text-sm text-gray-400 leading-relaxed">
+            AI analyses urgency, assigns categories, and routes to the right team &mdash; accounting for your
+            organization&rsquo;s service agreement.
+          </p>
+          <div
+            class="hidden md:block absolute top-8 left-[calc(50%+40px)] w-[calc(100%-80px)] h-px bg-gradient-to-r from-blue-500/30 to-cyan-500/30"
+            aria-hidden="true"></div>
+        </div>
+
+        {# Step 3 #}
+        <div :class="visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'"
+          class="transition-all duration-600 ease-out delay-[400ms] text-center">
+          <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-cyan-600/20 to-cyan-600/5 border border-cyan-500/20
+                    flex items-center justify-center mb-6">
+            <span
+              class="text-2xl font-bold bg-gradient-to-br from-cyan-400 to-cyan-300 bg-clip-text text-transparent">3</span>
+          </div>
+          <h3 class="text-lg font-semibold text-white mb-2">Resolve</h3>
+          <p class="text-sm text-gray-400 leading-relaxed">
+            Track progress in real time, collaborate with your support team, and receive updates until the issue is
+            fully
+            resolved.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {# ── TICKET JOURNEY (architecture visualization) ── #}
+  <section class="relative z-10 py-10 sm:py-16 overflow-hidden" x-data="{ visible: false }"
+    x-intersect:enter.threshold.25="visible = true">
+    <div class="max-w-6xl mx-auto px-6">
+      <div :class="visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'"
+        class="transition-all duration-700 ease-out text-center mb-12">
+        <p class="text-sm font-medium text-violet-400 tracking-wide uppercase mb-3">A ticket in action</p>
+        <h2 class="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight
+                 bg-gradient-to-r from-white to-gray-500 bg-clip-text text-transparent">
+          Follow a real support journey
+        </h2>
+      </div>
+
+      {# ── Desktop journey — hidden on mobile ── #}
+      <div class="hidden lg:block relative" style="min-height: 1160px;">
+        {# SVG connector lines — coordinates matched to card centers above #}
+        <svg class="absolute inset-0 w-full h-full pointer-events-none" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <filter id="glow-dot" x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation="3" result="blur" />
+              <feComposite in="SourceGraphic" in2="blur" operator="over" />
+            </filter>
+          </defs>
+          {# Vertical main spine — from New Ticket center to Resolved center #}
+          <line x1="50%" y1="78" x2="50%" y2="1090" stroke="rgba(124,58,237,0.25)" stroke-width="1.5"
+            class="animated-dash" />
+          {# Branch: Attachments(right edge ~21%) → New Ticket(left edge ~35%) at y≈70 #}
+          <line x1="21%" y1="70" x2="35%" y2="70" stroke="rgba(251,191,36,0.3)" stroke-width="1.5" class="animated-dash"
+            style="animation-delay:0.3s" />
+          {# Branch: AI Triage(right edge ~67%) → Notification(left edge ~79%) at y≈340 #}
+          <line x1="67%" y1="340" x2="79%" y2="340" stroke="rgba(59,130,246,0.3)" stroke-width="1.5"
+            class="animated-dash" style="animation-delay:0.6s" />
+          {# Branch: Patch(right edge ~21%) → Reply Thread(left edge ~35%) at y≈795 #}
+          <line x1="21%" y1="795" x2="35%" y2="795" stroke="rgba(251,191,36,0.3)" stroke-width="1.5"
+            class="animated-dash" style="animation-delay:0.9s" />
+          {# Traveling dot — main spine #}
+          <circle r="3" fill="#7C3AED" filter="url(#glow-dot)">
+            <animateMotion dur="6s" repeatCount="indefinite" path="M0,78 L0,1090" begin="0s" />
+          </circle>
+          {# Traveling dot — attachment branch (left→right) #}
+          <circle r="2.5" fill="#F59E0B" filter="url(#glow-dot)">
+            <animateMotion dur="2s" repeatCount="indefinite" begin="0.3s" path="M0,0 L180,0" />
+          </circle>
+          {# Traveling dot — notification branch (left→right) #}
+          <circle r="2.5" fill="#3B82F6" filter="url(#glow-dot)">
+            <animateMotion dur="2s" repeatCount="indefinite" begin="1s" path="M0,0 L160,0" />
+          </circle>
+          {# Traveling dot — patch branch (left→right) #}
+          <circle r="2.5" fill="#F59E0B" filter="url(#glow-dot)">
+            <animateMotion dur="2s" repeatCount="indefinite" begin="1.5s" path="M0,0 L180,0" />
+          </circle>
+        </svg>
+
+        {# ── Step 1: User submits ticket (center) — top: 0 ── #}
+        <div :class="visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'" class="transition-all duration-600 ease-out delay-[100ms]
+                  absolute left-1/2 -translate-x-1/2 top-0 w-[340px]
+                  bg-white/[0.04] backdrop-blur-xl rounded-xl border border-white/10 p-5">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="w-2 h-2 rounded-full bg-red-400 animate-pulse"></span>
+            <span class="text-xs font-mono text-red-400 uppercase tracking-wider">New Ticket</span>
+            <span class="ml-auto text-[10px] font-mono text-gray-600">TK-2847</span>
+          </div>
+          <p class="text-sm text-white font-medium mb-1">Login page crashes on Safari</p>
+          <p class="text-xs text-gray-500">Submitted by Sarah T. &middot; Pathway: Issue</p>
+          <div class="mt-3 flex gap-2">
+            <span
+              class="text-[10px] px-2 py-0.5 rounded-full bg-violet-500/15 text-violet-400 border border-violet-500/20 font-medium">{{ brand.product_name }}</span>
+            <span
+              class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/20 font-medium">Bug
+              Report</span>
+          </div>
+        </div>
+
+        {# ── Attachments card (left branch) — top: 10 ── #}
+        <div :class="visible ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-8'" class="transition-all duration-600 ease-out delay-[300ms]
+                  absolute left-[2%] top-[10px] w-[210px]
+                  bg-white/[0.04] backdrop-blur-xl rounded-xl border border-amber-500/20 p-4
+                  shadow-[0_0_20px_rgba(245,158,11,0.1)]">
+          <div class="flex items-center gap-2 mb-3">
+            <svg class="w-3.5 h-3.5 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+              stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M18.375 12.739l-7.693 7.693a4.5 4.5 0 01-6.364-6.364l10.94-10.94A3 3 0 1119.5 7.372L8.552 18.32m.009-.01l-.01.01m5.699-9.941l-7.81 7.81a1.5 1.5 0 002.112 2.13" />
+            </svg>
+            <span class="text-xs font-mono text-amber-400 tracking-wider">Attachments</span>
+          </div>
+          <div class="space-y-1.5">
+            <div class="flex items-center gap-2 text-xs text-gray-400">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-400/60"></span>
+              screenshot-safari.png
+            </div>
+            <div class="flex items-center gap-2 text-xs text-gray-400">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-400/60"></span>
+              console-errors.log
+            </div>
+          </div>
+        </div>
+
+        {# Label: AI analyses — top: 190 (40px gap after ~150px card) #}
+        <div :class="visible ? 'opacity-100' : 'opacity-0'" class="transition-all duration-500 delay-[400ms]
+                  absolute left-1/2 -translate-x-1/2 top-[190px]">
+          <span
+            class="text-[11px] font-mono px-3 py-1 rounded-full bg-violet-500/10 text-violet-400 border border-violet-500/20">
+            AI analyses submission
+          </span>
+        </div>
+
+        {# ── Step 2: AI Triage (center) — top: 250 (60px below label) ── #}
+        <div :class="visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'" class="transition-all duration-600 ease-out delay-[500ms]
+                  absolute left-1/2 -translate-x-1/2 top-[250px] w-[380px]
+                  bg-white/[0.04] backdrop-blur-xl rounded-xl border border-violet-500/20 p-5
+                  shadow-[0_0_25px_rgba(124,58,237,0.12)]">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="w-2 h-2 rounded-full bg-violet-400 animate-pulse"></span>
+            <span class="text-xs font-mono text-violet-400 uppercase tracking-wider">AI Triage Engine</span>
+          </div>
+          <div class="grid grid-cols-3 gap-3">
+            <div>
+              <p class="text-[10px] text-gray-600 uppercase tracking-wider mb-1">Category</p>
+              <p class="text-xs text-white font-medium">Frontend Bug</p>
+            </div>
+            <div>
+              <p class="text-[10px] text-gray-600 uppercase tracking-wider mb-1">Urgency</p>
+              <p class="text-xs font-medium text-red-400">High</p>
+            </div>
+            <div>
+              <p class="text-[10px] text-gray-600 uppercase tracking-wider mb-1">Routed to</p>
+              <p class="text-xs text-cyan-400 font-medium">Engineering</p>
+            </div>
+          </div>
+          <div class="mt-3 pt-3 border-t border-white/5">
+            <p class="text-[10px] text-gray-500 font-mono">client_profile: "Acme Corp &mdash; Premium SLA, 4h
+              response"</p>
+          </div>
+        </div>
+
+        {# ── Notification card (right branch) — top: 290 (centered with AI Triage) ── #}
+        <div :class="visible ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-8'" class="transition-all duration-600 ease-out delay-[650ms]
+                  absolute right-[2%] top-[290px] w-[220px]
+                  bg-white/[0.04] backdrop-blur-xl rounded-xl border border-blue-500/20 p-4
+                  shadow-[0_0_20px_rgba(59,130,246,0.1)]">
+          <div class="flex items-center gap-2 mb-2">
+            <svg class="w-3.5 h-3.5 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+              stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
+            </svg>
+            <span class="text-xs font-mono text-blue-400 tracking-wider">Notification</span>
+          </div>
+          <p class="text-xs text-gray-400">Account manager notified</p>
+          <p class="text-[10px] text-gray-600 mt-1 font-mono">Auto-email sent to account manager</p>
+        </div>
+
+        {# Label: Routes to team — top: 460 (30px gap after ~430px AI Triage bottom) #}
+        <div :class="visible ? 'opacity-100' : 'opacity-0'" class="transition-all duration-500 delay-[600ms]
+                  absolute left-1/2 -translate-x-1/2 top-[460px]">
+          <span
+            class="text-[11px] font-mono px-3 py-1 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20">
+            Routes to engineering team
+          </span>
+        </div>
+
+        {# ── Step 3: Technician assigned (center) — top: 520 ── #}
+        <div :class="visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'" class="transition-all duration-600 ease-out delay-[700ms]
+                  absolute left-1/2 -translate-x-1/2 top-[520px] w-[340px]
+                  bg-white/[0.04] backdrop-blur-xl rounded-xl border border-cyan-500/20 p-5
+                  shadow-[0_0_20px_rgba(34,211,238,0.1)]">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+            <span class="text-xs font-mono text-cyan-400 uppercase tracking-wider">Technician Assigned</span>
+          </div>
+          <p class="text-sm text-white font-medium mb-1">Alex M. picks up ticket</p>
+          <p class="text-xs text-gray-500 font-mono">"Reproduced on Safari 17.2 &mdash; CSS grid rendering issue"</p>
+        </div>
+
+        {# Label: Collaborating — top: 690 #}
+        <div :class="visible ? 'opacity-100' : 'opacity-0'" class="transition-all duration-500 delay-[800ms]
+                  absolute left-1/2 -translate-x-1/2 top-[690px]">
+          <span
+            class="text-[11px] font-mono px-3 py-1 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
+            Collaborating on fix
+          </span>
+        </div>
+
+        {# ── Patch attachment (left branch) — top: 755 ── #}
+        <div :class="visible ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-8'" class="transition-all duration-600 ease-out delay-[850ms]
+                  absolute left-[2%] top-[755px] w-[210px]
+                  bg-white/[0.04] backdrop-blur-xl rounded-xl border border-amber-500/20 p-4
+                  shadow-[0_0_20px_rgba(245,158,11,0.1)]">
+          <div class="flex items-center gap-2 mb-2">
+            <svg class="w-3.5 h-3.5 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+              stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M18.375 12.739l-7.693 7.693a4.5 4.5 0 01-6.364-6.364l10.94-10.94A3 3 0 1119.5 7.372L8.552 18.32m.009-.01l-.01.01m5.699-9.941l-7.81 7.81a1.5 1.5 0 002.112 2.13" />
+            </svg>
+            <span class="text-xs font-mono text-amber-400 tracking-wider">New Attachment</span>
+          </div>
+          <div class="flex items-center gap-2 text-xs text-gray-400">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-400/60"></span>
+            grid-fix-patch.diff
+          </div>
+        </div>
+
+        {# ── Step 4: Discussion / reply (center) — top: 750 ── #}
+        <div :class="visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'" class="transition-all duration-600 ease-out delay-[900ms]
+                  absolute left-1/2 -translate-x-1/2 top-[750px] w-[380px]
+                  bg-white/[0.04] backdrop-blur-xl rounded-xl border border-white/10 p-5">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="w-2 h-2 rounded-full bg-blue-400"></span>
+            <span class="text-xs font-mono text-gray-400 uppercase tracking-wider">Reply Thread</span>
+          </div>
+          <div class="space-y-2.5">
+            <div class="bg-white/[0.03] rounded-lg p-2.5 border border-white/5">
+              <p class="text-[10px] text-violet-400 font-mono mb-0.5">Alex M. &middot; Internal Note</p>
+              <p class="text-xs text-gray-400">"CSS grid issue confirmed. Fix deployed to staging."</p>
+            </div>
+            <div class="bg-white/[0.03] rounded-lg p-2.5 border border-white/5">
+              <p class="text-[10px] text-cyan-400 font-mono mb-0.5">Alex M. &middot; Reply to Client</p>
+              <p class="text-xs text-gray-400">"Fix is live on staging &mdash; could you verify on Safari?"</p>
+            </div>
+          </div>
+        </div>
+
+        {# Label: Client verifies — top: 970 #}
+        <div :class="visible ? 'opacity-100' : 'opacity-0'" class="transition-all duration-500 delay-[1000ms]
+                  absolute left-1/2 -translate-x-1/2 top-[970px]">
+          <span
+            class="text-[11px] font-mono px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+            Client confirms fix works
+          </span>
+        </div>
+
+        {# ── Step 5: Resolved (center) — top: 1030 ── #}
+        <div :class="visible ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-6 scale-95'" class="transition-all duration-700 ease-out delay-[1100ms]
+                  absolute left-1/2 -translate-x-1/2 top-[1030px] w-[340px]
+                  bg-white/[0.04] backdrop-blur-xl rounded-xl border border-emerald-500/25 p-5
+                  shadow-[0_0_30px_rgba(16,185,129,0.15)]">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span class="text-xs font-mono text-emerald-400 uppercase tracking-wider">Resolved</span>
+            <span
+              class="ml-auto text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/20 font-medium">SLA
+              Met</span>
+          </div>
+          <div class="grid grid-cols-3 gap-3">
+            <div>
+              <p class="text-[10px] text-gray-600 uppercase tracking-wider mb-1">Status</p>
+              <p class="text-xs text-emerald-400 font-medium">Resolved</p>
+            </div>
+            <div>
+              <p class="text-[10px] text-gray-600 uppercase tracking-wider mb-1">Response</p>
+              <p class="text-xs text-white font-medium">2h 14m</p>
+            </div>
+            <div>
+              <p class="text-[10px] text-gray-600 uppercase tracking-wider mb-1">Resolution</p>
+              <p class="text-xs text-white font-medium">6h 42m</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {# ── Mobile journey (simplified vertical) ── #}
+      <div class="lg:hidden flex flex-col items-center gap-0">
+        {# Attachments #}
+        <div :class="visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'" class="transition-all duration-500 ease-out delay-[100ms]
+                  w-full max-w-sm bg-white/[0.04] backdrop-blur-xl rounded-xl border border-amber-500/20 p-4 mb-3">
+          <div class="flex items-center gap-2 mb-2">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span class="text-xs font-mono text-amber-400 tracking-wider">Attachments</span>
+          </div>
+          <p class="text-xs text-gray-400">screenshot-safari.png &middot; console-errors.log</p>
+        </div>
+
+        <div class="w-px h-4 bg-gradient-to-b from-amber-500/30 to-violet-500/30"></div>
+
+        {# Submit #}
+        <div :class="visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'" class="transition-all duration-500 ease-out delay-[200ms]
+                  w-full max-w-sm bg-white/[0.04] backdrop-blur-xl rounded-xl border border-white/10 p-4">
+          <div class="flex items-center gap-2 mb-2">
+            <span class="w-2 h-2 rounded-full bg-red-400 animate-pulse"></span>
+            <span class="text-xs font-mono text-red-400 tracking-wider">New Ticket</span>
+            <span class="ml-auto text-[10px] font-mono text-gray-600">TK-2847</span>
+          </div>
+          <p class="text-sm text-white font-medium">Login page crashes on Safari</p>
+          <p class="text-xs text-gray-500 mt-1">Sarah T. &middot; Issue &middot; {{ brand.product_name }}</p>
+        </div>
+
+        <div class="flex items-center gap-2 my-2">
+          <div class="w-px h-4 bg-gradient-to-b from-violet-500/30 to-violet-500/30"></div>
+        </div>
+        <span
+          class="text-[10px] font-mono px-3 py-1 rounded-full bg-violet-500/10 text-violet-400 border border-violet-500/20 mb-2">AI
+          analyses submission</span>
+        <div class="w-px h-4 bg-gradient-to-b from-violet-500/30 to-violet-500/30"></div>
+
+        {# AI Triage #}
+        <div :class="visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'"
+          class="transition-all duration-500 ease-out delay-[400ms]
+                  w-full max-w-sm bg-white/[0.04] backdrop-blur-xl rounded-xl border border-violet-500/20 p-4 shadow-[0_0_20px_rgba(124,58,237,0.1)]">
+          <div class="flex items-center gap-2 mb-2">
+            <span class="w-2 h-2 rounded-full bg-violet-400 animate-pulse"></span>
+            <span class="text-xs font-mono text-violet-400 tracking-wider">AI Triage</span>
+          </div>
+          <p class="text-xs text-gray-400">Frontend Bug &middot; <span class="text-red-400">High</span> &middot; Routed
+            to
+            <span class="text-cyan-400">Engineering</span>
+          </p>
+        </div>
+
+        <div class="w-px h-4 bg-gradient-to-b from-violet-500/30 to-blue-500/30"></div>
+        <span
+          class="text-[10px] font-mono px-3 py-1 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20 mb-2">Routes
+          to team</span>
+        <div class="w-px h-4 bg-gradient-to-b from-blue-500/30 to-cyan-500/30"></div>
+
+        {# Technician #}
+        <div :class="visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'" class="transition-all duration-500 ease-out delay-[600ms]
+                  w-full max-w-sm bg-white/[0.04] backdrop-blur-xl rounded-xl border border-cyan-500/20 p-4">
+          <div class="flex items-center gap-2 mb-2">
+            <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+            <span class="text-xs font-mono text-cyan-400 tracking-wider">Technician Assigned</span>
+          </div>
+          <p class="text-xs text-gray-400">Sam K. &middot; "Reproduced on Safari 17.2"</p>
+        </div>
+
+        <div class="w-px h-4 bg-gradient-to-b from-cyan-500/30 to-cyan-500/30"></div>
+        <span
+          class="text-[10px] font-mono px-3 py-1 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 mb-2">Collaborating</span>
+        <div class="w-px h-4 bg-gradient-to-b from-cyan-500/30 to-white/10"></div>
+
+        {# Reply thread #}
+        <div :class="visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'" class="transition-all duration-500 ease-out delay-[800ms]
+                  w-full max-w-sm bg-white/[0.04] backdrop-blur-xl rounded-xl border border-white/10 p-4">
+          <div class="flex items-center gap-2 mb-2">
+            <span class="w-2 h-2 rounded-full bg-blue-400"></span>
+            <span class="text-xs font-mono text-gray-400 tracking-wider">Reply Thread</span>
+          </div>
+          <p class="text-xs text-gray-400">"Fix deployed to staging &mdash; could you verify?"</p>
+        </div>
+
+        <div class="w-px h-4 bg-gradient-to-b from-white/10 to-emerald-500/30"></div>
+        <span
+          class="text-[10px] font-mono px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 mb-2">Client
+          confirms</span>
+        <div class="w-px h-4 bg-gradient-to-b from-emerald-500/30 to-emerald-500/30"></div>
+
+        {# Resolved #}
+        <div :class="visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'"
+          class="transition-all duration-500 ease-out delay-[1000ms]
+                  w-full max-w-sm bg-white/[0.04] backdrop-blur-xl rounded-xl border border-emerald-500/25 p-4 shadow-[0_0_25px_rgba(16,185,129,0.12)]">
+          <div class="flex items-center gap-2 mb-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span class="text-xs font-mono text-emerald-400 tracking-wider">Resolved</span>
+            <span
+              class="ml-auto text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">SLA
+              Met</span>
+          </div>
+          <p class="text-xs text-gray-400">Resolved &middot; Response: 2h 14m &middot; Resolution: 6h 42m</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {# ── FOR CLIENTS (scroll reveal) ── #}
+  <section id="clients" class="relative z-10 py-24 sm:py-32" x-data="{ visible: false }"
+    x-intersect:enter.half="visible = true">
+    <div class="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-blue-500/30 to-transparent"></div>
+
+    <div class="max-w-7xl mx-auto px-6">
+      <div class="grid lg:grid-cols-2 gap-16 items-center">
+        {# Left — Text #}
+        <div :class="visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'"
+          class="transition-all duration-700 ease-out">
+          <p class="text-sm font-medium text-emerald-400 tracking-wide uppercase mb-3">For clients</p>
+          <h2 class="text-3xl sm:text-4xl font-bold text-white tracking-tight mb-6 leading-tight">
+            Built for teams that<br>
+            <span class="bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent">
+              demand excellence
+            </span>
+          </h2>
+          <p class="text-gray-400 text-lg leading-relaxed mb-8">
+            Whether you support a handful of clients or hundreds,
+            {{ brand.site_name }} ensures your team gets the help they need &mdash; fast.
+          </p>
+
+          <div class="space-y-5">
+            <div class="flex items-start gap-4">
+              <div
+                class="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0 mt-0.5">
+                <svg class="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                  stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                </svg>
+              </div>
+              <div>
+                <h4 class="text-white font-medium mb-1">Organization-level visibility</h4>
+                <p class="text-sm text-gray-400">See all tickets from your team in one place. Managers get oversight
+                  without noise.</p>
+              </div>
+            </div>
+
+            <div class="flex items-start gap-4">
+              <div
+                class="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0 mt-0.5">
+                <svg class="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                  stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                </svg>
+              </div>
+              <div>
+                <h4 class="text-white font-medium mb-1">SLA-backed response times</h4>
+                <p class="text-sm text-gray-400">Every ticket is tracked against agreed service levels. No request falls
+                  through the cracks.</p>
+              </div>
+            </div>
+
+            <div class="flex items-start gap-4">
+              <div
+                class="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0 mt-0.5">
+                <svg class="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                  stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                </svg>
+              </div>
+              <div>
+                <h4 class="text-white font-medium mb-1">Demo access for prospects</h4>
+                <p class="text-sm text-gray-400">Evaluating {{ brand.product_name }}? Get instant demo access to experience the
+                  support
+                  experience firsthand.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {# Right — Tech Stack Card #}
+        <div :class="visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'"
+          class="transition-all duration-700 ease-out delay-[200ms] relative">
+          <div
+            class="absolute -inset-4 bg-gradient-to-br from-emerald-600/10 via-cyan-500/10 to-blue-600/10 rounded-3xl blur-xl opacity-60"
+            aria-hidden="true"></div>
+          <div class="relative bg-white/[0.03] backdrop-blur-xl rounded-2xl border border-white/[0.08] p-8">
+            <h3 class="text-sm font-medium text-gray-400 uppercase tracking-wider mb-6">Powered by</h3>
+            <div class="grid grid-cols-2 gap-4">
+              <div class="flex items-center gap-3 bg-white/[0.03] rounded-xl border border-white/[0.06] px-4 py-3">
+                <div class="w-8 h-8 rounded-lg bg-green-500/10 flex items-center justify-center">
+                  <span class="text-green-400 font-bold text-sm">Dj</span>
+                </div>
+                <div>
+                  <p class="text-sm text-white font-medium">Django 5</p>
+                  <p class="text-xs text-gray-500">Backend</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-3 bg-white/[0.03] rounded-xl border border-white/[0.06] px-4 py-3">
+                <div class="w-8 h-8 rounded-lg bg-purple-500/10 flex items-center justify-center">
+                  <span class="text-purple-400 font-bold text-sm">V</span>
+                </div>
+                <div>
+                  <p class="text-sm text-white font-medium">Vite</p>
+                  <p class="text-xs text-gray-500">Build pipeline</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-3 bg-white/[0.03] rounded-xl border border-white/[0.06] px-4 py-3">
+                <div class="w-8 h-8 rounded-lg bg-cyan-500/10 flex items-center justify-center">
+                  <span class="text-cyan-400 font-bold text-sm">Tw</span>
+                </div>
+                <div>
+                  <p class="text-sm text-white font-medium">Tailwind v4</p>
+                  <p class="text-xs text-gray-500">Styling</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-3 bg-white/[0.03] rounded-xl border border-white/[0.06] px-4 py-3">
+                <div class="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center">
+                  <span class="text-blue-400 font-bold text-sm">hx</span>
+                </div>
+                <div>
+                  <p class="text-sm text-white font-medium">HTMX</p>
+                  <p class="text-xs text-gray-500">Interactivity</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-3 bg-white/[0.03] rounded-xl border border-white/[0.06] px-4 py-3">
+                <div class="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center">
+                  <span class="text-emerald-400 font-bold text-sm">Sb</span>
+                </div>
+                <div>
+                  <p class="text-sm text-white font-medium">Supabase</p>
+                  <p class="text-xs text-gray-500">Database &amp; Storage</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-3 bg-white/[0.03] rounded-xl border border-white/[0.06] px-4 py-3">
+                <div class="w-8 h-8 rounded-lg bg-orange-500/10 flex items-center justify-center">
+                  <span class="text-orange-400 font-bold text-sm">Al</span>
+                </div>
+                <div>
+                  <p class="text-sm text-white font-medium">Alpine.js</p>
+                  <p class="text-xs text-gray-500">Components</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {# ── FINAL CTA (scroll reveal) ── #}
+  <section class="relative z-10 py-24 sm:py-32 bg-[#0a0a0f]" x-data="{ visible: false }"
+    x-intersect:enter.half="visible = true">
+    <div class="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-violet-500/20 to-transparent"></div>
+
+    <div :class="visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'"
+      class="transition-all duration-700 ease-out max-w-3xl mx-auto px-6 text-center">
+      <h2 class="text-3xl sm:text-4xl md:text-5xl font-bold text-white tracking-tight mb-6 leading-tight">
+        Ready to experience<br>
+        <span class="bg-gradient-to-r from-violet-400 via-blue-400 to-cyan-400 bg-clip-text text-transparent">
+          smarter support?
+        </span>
+      </h2>
+      <p class="text-gray-400 text-lg mb-10 max-w-xl mx-auto">
+        Join {{ brand.product_name }} clients who trust our platform for
+        fast, intelligent, and transparent technical support.
+      </p>
+      <div class="flex items-center justify-center">
+        <a href="{% url 'workspace_entry' %}" class="group inline-flex items-center gap-2 px-8 py-3.5 rounded-xl font-medium text-white
+                  bg-gradient-to-r from-violet-600 to-blue-500
+                  hover:shadow-[0_0_40px_rgba(124,58,237,0.5)]
+                  hover:from-violet-500 hover:to-blue-400
+                  active:scale-[0.97] transition-all duration-300 text-base">
+          Access your workspace
+          <svg class="w-4 h-4 group-hover:translate-x-0.5 transition-transform" fill="none" viewBox="0 0 24 24"
+            stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+          </svg>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  {# ── FOOTER ── #}
+  <footer class="relative z-10 border-t border-white/[0.06] py-12 bg-[#0B0F1A]">
+    <div class="max-w-7xl mx-auto px-6">
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
+        {# Brand column #}
+        <div class="sm:col-span-2 lg:col-span-1">
+          <div class="flex items-center gap-3 mb-4">
+            <img src="{% static brand.logo_path %}" alt="{{ brand.site_name }}" class="h-8">
+          </div>
+          <p class="text-sm text-gray-500 leading-relaxed max-w-xs">
+            Enterprise-grade technical support for {{ brand.product_name }} clients.
+          </p>
+        </div>
+
+        {# Product column #}
+        <div>
+          <h4 class="text-sm font-medium text-gray-300 mb-4">Product</h4>
+          <ul class="space-y-2.5">
+            <li><a href="#features" class="text-sm text-gray-500 hover:text-gray-300 transition-colors">Features</a>
+            </li>
+            <li><a href="#how-it-works" class="text-sm text-gray-500 hover:text-gray-300 transition-colors">How it
+                works</a></li>
+            <li><a href="#clients" class="text-sm text-gray-500 hover:text-gray-300 transition-colors">For clients</a>
+            </li>
+          </ul>
+        </div>
+
+        {# Company column #}
+        <div>
+          <h4 class="text-sm font-medium text-gray-300 mb-4">Company</h4>
+          <ul class="space-y-2.5">
+            <li><a href="https://example.com/" target="_blank" rel="noopener"
+                class="text-sm text-gray-500 hover:text-gray-300 transition-colors">{{ brand.company_name }}</a></li>
+            <li><a href="mailto:{{ brand.support_email }}"
+                class="text-sm text-gray-500 hover:text-gray-300 transition-colors">Contact</a></li>
+          </ul>
+        </div>
+
+        {# Legal column #}
+        <div>
+          <h4 class="text-sm font-medium text-gray-300 mb-4">Account</h4>
+          <ul class="space-y-2.5">
+            <li><a href="{% url 'workspace_entry' %}" class="text-sm text-gray-500 hover:text-gray-300 transition-colors">Sign
+                in</a></li>
+            <li><a href="{% url 'workspace_entry' %}" class="text-sm text-gray-500 hover:text-gray-300 transition-colors">Create
+                account</a></li>
+          </ul>
+        </div>
+      </div>
+
+      {# Bottom bar #}
+      <div class="pt-8 border-t border-white/[0.06] flex flex-col sm:flex-row items-center justify-between gap-4">
+        <p class="text-xs text-gray-600">
+          &copy; {{ current_year }} {{ brand.company_name }}. All rights reserved.
+        </p>
+        <p class="text-xs text-gray-600">
+          <a href="mailto:{{ brand.support_email }}" class="text-gray-500 hover:text-gray-300 transition-colors">{{ brand.support_email }}</a>
+        </p>
+      </div>
+
+    </div>
+  </footer>
+
+  {# Solid neon line — marks the hard edge between page content and the brand reveal #}
+  <div
+    class="h-[2px] bg-gradient-to-r from-violet-500 via-blue-500 to-cyan-500 shadow-[0_0_12px_rgba(124,58,237,0.6),0_0_24px_rgba(59,130,246,0.3)]">
+  </div>
+
+</div>{# end opaque wrapper #}
+
+{# Spacer — creates scroll room to reveal the fixed brand behind the footer #}
+<div class="h-[50vh] sm:h-[60vh] relative z-0 bg-transparent" aria-hidden="true"></div>
+
+{# ── BRAND REVEAL (Enhancement 6: fixed behind footer, revealed by scrolling) ── #}
+<section class="fixed bottom-0 inset-x-0 z-[-1] overflow-hidden bg-[#0B0F1A]">
+  <div class="max-w-[100vw] py-20 sm:py-32 flex flex-col items-center justify-center">
+    <img src="{% static brand.logo_path %}" alt="{{ brand.site_name }}"
+         class="h-16 sm:h-24 md:h-32 select-none">
+  </div>
+</section>
+{% endblock %}

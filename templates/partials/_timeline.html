@@ -1,0 +1,711 @@
+{% load ticket_tags %}
+
+<!-- Thread view banner -->
+{% if is_thread_view %}
+<div class="mb-4 px-4 py-3 rounded-xl bg-violet-500/10 border border-violet-500/20 flex items-center justify-between">
+  <span class="text-sm text-violet-300 font-medium">Viewing thread</span>
+  <a href="{% url 'ticket_detail' ref=ticket.reference_number %}#activity-card"
+    class="text-sm text-violet-400 hover:text-violet-300 transition-colors">
+    &larr; Back to full timeline
+  </a>
+</div>
+{% endif %}
+
+<!-- Unified Activity Timeline -->
+<div class="relative" aria-label="Activity timeline" x-cloak x-data="{
+       showEvents: true,
+       get eventCount() {
+         return this.$root.querySelectorAll('[data-timeline-event]').length;
+       }
+     }">
+
+  <!-- System events toggle -->
+  {% if timeline_items %}
+  <div class="flex items-center justify-end mb-3 gap-2">
+    <button type="button" @click="showEvents = !showEvents" class="text-xs text-gray-500 hover:text-gray-400 transition-colors flex items-center gap-1
+                   focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500"
+      :aria-expanded="showEvents">
+      <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"
+        aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+      </svg>
+      <span x-show="showEvents">Hide System Events</span>
+      <span x-show="!showEvents" style="display: none;">
+        Show System Events (<span x-text="eventCount"></span> hidden)
+      </span>
+    </button>
+  </div>
+  {% endif %}
+
+  <!-- Center dashed line (desktop only) — animated -->
+  <div class="hidden md:block absolute left-1/2 top-0 bottom-0 w-px -translate-x-px timeline-center-line"
+    aria-hidden="true"></div>
+
+  {% if timeline_items %}
+  <div class="space-y-4">
+    {% for entry in timeline_items %}
+
+    {# Unread divider — shown once, before the first unread comment #}
+    {% if entry.show_unread_divider %}
+    <div class="flex items-center gap-3 my-2" role="separator" aria-label="New comments divider">
+      <div class="flex-1 h-px bg-blue-500/30"></div>
+      <span class="text-xs font-medium text-blue-400 whitespace-nowrap">{{ unread_count }} new comment{{ unread_count|pluralize }}</span>
+      <div class="flex-1 h-px bg-blue-500/30"></div>
+    </div>
+    {% endif %}
+
+    {% if entry.type == "event" %}
+    {% if entry.item.action == "side_selected" %}
+    {# Hide side_selected events from UI — not useful to users #}
+    {% else %}
+    <!-- System Event — centered -->
+    <div class="flex justify-center relative timeline-fade-in" data-timeline-event x-show="showEvents" x-transition>
+      <div class="max-w-md w-full px-4 py-2 rounded-xl timeline-event-box border border-white/10 text-center">
+        <p class="text-xs text-blue-400">
+          <span class="font-medium">{{ entry.item.action|title }}</span>
+          {% if entry.item.new_value %}
+          <span class="text-gray-500"> &mdash; {{ entry.item.new_value }}</span>
+          {% endif %}
+        </p>
+        <p class="text-xs text-gray-500 mt-0.5">{{ entry.item.created_at|localtime_tag:"datetime" }}</p>
+      </div>
+    </div>
+
+    {% endif %}
+    {% elif entry.type == "comment" %}
+    <!-- Comment -->
+    {% with comment=entry.item is_unread=entry.is_unread %}
+
+    {# Priority 1: Deleted — 4-tier visibility #}
+    {% if comment.is_deleted %}
+
+    {# "gone" = hard-deleted — should not reach template, but safety net #}
+    {% if entry.deletion_visibility == "gone" %}
+    {# Not rendered #}
+
+    {# "hidden" = invisible to this viewer #}
+    {% elif entry.deletion_visibility == "hidden" %}
+    {# Not rendered #}
+
+    {# "greyed" = placeholder without content #}
+    {% elif entry.deletion_visibility == "greyed" %}
+    <div class="flex justify-center relative timeline-fade-in">
+      <div
+        class="max-w-md w-full px-4 py-2 rounded-xl bg-white/5 border border-white/10 border-dashed text-center opacity-50">
+        <p class="text-xs text-gray-500 italic">This comment was removed by {{ comment.deleted_by_role|default:"a user" }}.</p>
+        <p class="text-xs text-gray-600 mt-0.5">{{ comment.deleted_at|localtime_tag:"datetime" }}</p>
+      </div>
+    </div>
+
+    {# "greyed_with_content" = dimmed with original content visible #}
+    {% elif entry.deletion_visibility == "greyed_with_content" %}
+    <div class="flex justify-center relative timeline-fade-in">
+      <div class="max-w-md w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 border-dashed opacity-60">
+        <p class="text-xs text-red-400/80 mb-1 italic">Deleted by {{ comment.deleted_by_role|default:"a user" }} on {{ comment.deleted_at|localtime_tag:"datetime" }}</p>
+        <p class="text-xs text-gray-500 mb-1">{{ comment.author_name }} &mdash; #{{ comment.sequence_number }}</p>
+        <div class="text-sm text-gray-500 prose prose-sm prose-invert max-w-none">{{ comment.body_rendered|safe }}</div>
+      </div>
+    </div>
+    {% endif %}
+
+    {# Priority 2: Internal note — staff only, LEFT side #}
+    {% elif comment.comment_type == "internal" %}
+    <div class="flex md:justify-start relative timeline-slide-left" data-comment-id="{{ comment.id }}" {% if comment.parent_id %} data-parent-id="{{ comment.parent_id }}" {% endif %}{% if comment.thread_root_id %}
+      data-thread-root-id="{{ comment.thread_root_id }}" {% endif %}>
+      <div class="md:w-[calc(50%-1.5rem)] w-full md:mr-auto">
+        <div class="p-4 rounded-xl bg-gray-500/5 border border-dashed border-gray-500/30">
+          <div class="flex items-center gap-2 mb-2">
+            <div class="relative shrink-0">
+              <div class="w-7 h-7 rounded-full bg-gray-500/20 flex items-center justify-center">
+                <span class="text-xs font-semibold text-gray-400">{{ comment.author_name|initials }}</span>
+              </div>
+              {% if is_unread %}
+              <div class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-blue-500 border border-[#0a0a0f]"
+                aria-label="Unread"></div>
+              {% endif %}
+            </div>
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-sm font-medium text-gray-300 truncate">{{ comment.author_name }}</span>
+              <span
+                class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium bg-gray-500/10 text-gray-400 border border-gray-500/20 shrink-0">
+                <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"
+                  aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+                </svg>
+                Note #{{ comment.internal_sequence_number }}
+              </span>
+              {% if comment.is_edited %}
+              <span class="text-xs text-gray-500 italic">(edited)</span>
+              {% endif %}
+            </div>
+          </div>
+          {# Quoted header for replies #}
+          {% if comment.parent_id and comment.parent_body_preview %}
+          <div
+            class="mb-2 px-3 py-1.5 rounded-lg cursor-pointer hover:brightness-125 transition-all bg-gray-500/5 border-l-2 border-gray-500/20"
+            onclick="var el=document.querySelector('[data-comment-id=\'{{ comment.parent_id }}\']');if(el){var rect=el.getBoundingClientRect();var targetY=window.pageYOffset+rect.top-window.innerHeight/2+rect.height/2;window.scrollTo({top:targetY,behavior:'smooth'});var card=el.querySelector('.rounded-xl');if(card){card.classList.add('flash-highlight');setTimeout(function(){card.classList.remove('flash-highlight')},2500);}}"
+            role="button" tabindex="0">
+            <p class="text-xs text-gray-400/70 truncate">
+              &cularr; Replying to {{ comment.parent_author_name }}{% if comment.parent_sequence_number %} #{{ comment.parent_sequence_number }}{% endif %}: {{ comment.parent_body_preview|truncatechars:120 }}
+            </p>
+          </div>
+          {% endif %}
+          {# Comment body with truncation #}
+          <div x-data="{ expanded: false, overflows: false }"
+            x-init="$nextTick(() => { overflows = $refs.cbody.scrollHeight > 160; })">
+            <div x-ref="cbody"
+              class="text-sm text-gray-300 prose prose-sm prose-invert max-w-none overflow-hidden transition-[max-height] duration-300"
+              :style="!expanded && overflows ? 'max-height: 160px' : ''">
+              {{ comment.body_rendered|safe }}
+            </div>
+            <button x-show="overflows" x-cloak type="button" @click="expanded = !expanded; $nextTick(() => { if (window.drawThreadLines) drawThreadLines(); })"
+              class="text-xs text-gray-400/70 hover:text-gray-400 mt-1 transition-colors">
+              <span x-text="expanded ? 'Show less \u2191' : 'Read more \u2193'"></span>
+            </button>
+          </div>
+          {% include "partials/_comment_attachments_inline.html" %}
+          <div class="flex items-center justify-between mt-2">
+            <p class="text-xs text-gray-500">{{ comment.created_at|localtime_tag:"datetime" }}</p>
+            {% if is_staff %}
+            <div class="flex items-center gap-2">
+              {% if comment.is_edited %}
+              <a href="{% url 'comment_versions' ref=ticket.reference_number comment_id=comment.id %}"
+                class="text-xs text-gray-500 hover:text-gray-400 transition-colors" data-versions-url>View history</a>
+              {% endif %}
+              {% if entry.can_edit %}
+              {% with cstr=comment.id|stringformat:"s" %}{% with body_id="cb-"|add:cstr %}
+              {{ comment.body|json_script:body_id }}
+              <button type="button" class="text-xs text-gray-400/60 hover:text-gray-400 transition-colors"
+                data-edit-comment="{{ comment.id }}" data-edit-body-id="{{ body_id }}"
+                data-edit-updated-at="{{ comment.updated_at|date:'c' }}">
+                Edit
+              </button>
+              {% endwith %}{% endwith %}
+              {% endif %}
+              {% if entry.can_delete %}
+              <button type="button" class="text-xs text-red-400/60 hover:text-red-400 transition-colors"
+                data-delete-comment="{{ comment.id }}" data-delete-type="{{ entry.delete_type }}">
+                Delete
+              </button>
+              {% endif %}
+              {% if not is_thread_view %}
+              {% with comment_id_str=comment.id|stringformat:"s" %}
+              {% if comment_id_str|in_set:thread_root_ids %}
+              <a href="{% url 'ticket_thread' ref=ticket.reference_number comment_id=comment.id %}#activity-card"
+                class="text-xs text-gray-400/60 hover:text-gray-400 transition-colors">
+                See Thread
+              </a>
+              {% else %}
+              {% if comment.parent_id %}
+              <a href="{% url 'ticket_thread' ref=ticket.reference_number comment_id=comment.parent_id %}#activity-card"
+                class="text-xs text-gray-400/60 hover:text-gray-400 transition-colors">
+                See Thread
+              </a>
+              {% endif %}
+              {% endif %}
+              {% endwith %}
+              {% endif %}
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# Priority 2b: Stacktrace — dev-only, LEFT side, neon blue #}
+    {% elif comment.comment_type == "stacktrace" %}
+    <div class="flex md:justify-start relative timeline-slide-left" data-comment-id="{{ comment.id }}" {% if comment.parent_id %} data-parent-id="{{ comment.parent_id }}" {% endif %}{% if comment.thread_root_id %} data-thread-root-id="{{ comment.thread_root_id }}" {% endif %}>
+      <div class="md:w-[calc(50%-1.5rem)] w-full md:mr-auto">
+        <div class="p-4 rounded-xl bg-blue-500/5 border border-blue-400/40 shadow-[0_0_20px_rgba(59,130,246,0.15)]">
+          <div class="flex items-center gap-2 mb-2">
+            <div class="relative shrink-0">
+              <div class="w-7 h-7 rounded-full bg-blue-500/20 flex items-center justify-center">
+                <span class="text-xs font-semibold text-blue-400">{{ comment.author_name|initials }}</span>
+              </div>
+              {% if is_unread %}
+              <div class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-blue-500 border border-[#0a0a0f]" aria-label="Unread"></div>
+              {% endif %}
+            </div>
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-sm font-medium text-blue-300 truncate">{{ comment.author_name }}</span>
+              <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-mono font-medium bg-blue-500/10 text-blue-400 border border-blue-400/30 shadow-[0_0_8px_rgba(59,130,246,0.2)] shrink-0">
+                <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M17.25 6.75L22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3l-4.5 16.5" />
+                </svg>
+                /*Stacktrace*/
+              </span>
+              {% if comment.is_edited %}
+              <span class="text-xs text-blue-500/60 italic">(edited)</span>
+              {% endif %}
+            </div>
+          </div>
+          {# Quoted header for replies #}
+          {% if comment.parent_id and comment.parent_body_preview %}
+          <div class="mb-2 px-3 py-1.5 rounded-lg cursor-pointer hover:brightness-125 transition-all bg-blue-500/5 border-l-2 border-blue-400/30" onclick="var el=document.querySelector('[data-comment-id=\'{{ comment.parent_id }}\']');if(el){var rect=el.getBoundingClientRect();var targetY=window.pageYOffset+rect.top-window.innerHeight/2+rect.height/2;window.scrollTo({top:targetY,behavior:'smooth'});var card=el.querySelector('.rounded-xl');if(card){card.classList.add('flash-highlight');setTimeout(function(){card.classList.remove('flash-highlight')},2500);}}" role="button" tabindex="0">
+            <p class="text-xs text-blue-400/70 truncate">
+              &cularr; Replying to {{ comment.parent_author_name }}{% if comment.parent_sequence_number %} #{{ comment.parent_sequence_number }}{% endif %}: {{ comment.parent_body_preview|truncatechars:120 }}
+            </p>
+          </div>
+          {% endif %}
+          {# Comment body with truncation #}
+          <div x-data="{ expanded: false, overflows: false }" x-init="$nextTick(() => { overflows = $refs.cbody.scrollHeight > 160; })">
+            <div x-ref="cbody" class="text-sm text-blue-100 prose prose-sm prose-invert max-w-none overflow-hidden transition-[max-height] duration-300" :style="!expanded && overflows ? 'max-height: 160px' : ''">
+              {{ comment.body_rendered|safe }}
+            </div>
+            <button x-show="overflows" x-cloak type="button" @click="expanded = !expanded; $nextTick(() => { if (window.drawThreadLines) drawThreadLines(); })" class="text-xs text-blue-400/70 hover:text-blue-400 mt-1 transition-colors">
+              <span x-text="expanded ? 'Show less \u2191' : 'Read more \u2193'"></span>
+            </button>
+          </div>
+          {% include "partials/_comment_attachments_inline.html" %}
+          <div class="flex items-center justify-between mt-2">
+            <p class="text-xs text-blue-500/60">{{ comment.created_at|localtime_tag:"datetime" }}</p>
+            <div class="flex items-center gap-2">
+              {% if comment.is_edited %}
+              <a href="{% url 'comment_versions' ref=ticket.reference_number comment_id=comment.id %}" class="text-xs text-blue-500/60 hover:text-blue-400 transition-colors" data-versions-url>View history</a>
+              {% endif %}
+              {% if entry.can_edit %}
+              {% with cstr=comment.id|stringformat:"s" %}{% with body_id="cb-"|add:cstr %}
+              {{ comment.body|json_script:body_id }}
+              <button type="button" class="text-xs text-blue-400/60 hover:text-blue-400 transition-colors" data-edit-comment="{{ comment.id }}" data-edit-body-id="{{ body_id }}" data-edit-updated-at="{{ comment.updated_at|date:'c' }}">
+                Edit
+              </button>
+              {% endwith %}{% endwith %}
+              {% endif %}
+              {% if entry.can_delete %}
+              <form method="post" action="{% url 'comment_delete' ref=ticket.reference_number comment_id=comment.id %}" class="inline" onsubmit="return confirm('Delete this stacktrace comment?')">
+                {% csrf_token %}
+                <button type="submit" class="text-xs text-red-400/60 hover:text-red-400 transition-colors">Delete</button>
+              </form>
+              {% endif %}
+              {% if not is_thread_view %}
+              {% with root_id=comment.thread_root_id|default:comment.id|stringformat:"s" %}
+              {% if root_id in thread_root_ids %}
+              <a href="{% url 'ticket_thread' ref=ticket.reference_number comment_id=root_id %}#activity-card" class="text-xs text-blue-400/60 hover:text-blue-400 transition-colors">
+                See Thread
+              </a>
+              {% else %}
+              {% if comment.parent_id %}
+              <a href="{% url 'ticket_thread' ref=ticket.reference_number comment_id=comment.parent_id %}#activity-card" class="text-xs text-blue-400/60 hover:text-blue-400 transition-colors">
+                See Thread
+              </a>
+              {% endif %}
+              {% endif %}
+              {% endwith %}
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# Priority 3: Resolution — CENTERED with rainbow border #}
+    {% elif comment.comment_type == "resolution" %}
+    <div class="flex justify-center relative timeline-fade-in" data-comment-id="{{ comment.id }}" {% if comment.parent_id %} data-parent-id="{{ comment.parent_id }}" {% endif %}{% if comment.thread_root_id %}
+      data-thread-root-id="{{ comment.thread_root_id }}" {% endif %}>
+      <div class="max-w-lg w-full p-4 rounded-xl bg-emerald-500/5 border-2 rainbow-border">
+        <div class="flex items-center gap-2 mb-2">
+          <div class="relative shrink-0">
+            <div class="w-7 h-7 rounded-full bg-emerald-500/20 flex items-center justify-center">
+              <span class="text-xs font-semibold text-emerald-400">{{ comment.author_name|initials }}</span>
+            </div>
+            {% if is_unread %}
+            <div class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-blue-500 border border-[#0a0a0f]"
+              aria-label="Unread"></div>
+            {% endif %}
+          </div>
+          <span class="text-sm font-medium text-emerald-300">{{ comment.author_name }}</span>
+          <span
+            class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shrink-0">
+            Resolution #{{ comment.sequence_number }}
+          </span>
+          {% if comment.is_edited %}
+          <span class="text-xs text-gray-500 italic">(edited)</span>
+          {% endif %}
+        </div>
+        {# Quoted header for replies #}
+        {% if comment.parent_id and comment.parent_body_preview %}
+        <div
+          class="mb-2 px-3 py-1.5 rounded-lg cursor-pointer hover:brightness-125 transition-all bg-emerald-500/5 border-l-2 border-emerald-500/20"
+          onclick="var el=document.querySelector('[data-comment-id=\'{{ comment.parent_id }}\']');if(el){var rect=el.getBoundingClientRect();var targetY=window.pageYOffset+rect.top-window.innerHeight/2+rect.height/2;window.scrollTo({top:targetY,behavior:'smooth'});var card=el.querySelector('.rounded-xl');if(card){card.classList.add('flash-highlight');setTimeout(function(){card.classList.remove('flash-highlight')},2500);}}"
+          role="button" tabindex="0">
+          <p class="text-xs text-emerald-400/70 truncate">
+            &cularr; Replying to {{ comment.parent_author_name }}{% if comment.parent_sequence_number %} #{{ comment.parent_sequence_number }}{% endif %}: {{ comment.parent_body_preview|truncatechars:120 }}
+          </p>
+        </div>
+        {% endif %}
+        {# Comment body with truncation #}
+        <div x-data="{ expanded: false, overflows: false }"
+          x-init="$nextTick(() => { overflows = $refs.cbody.scrollHeight > 160; })">
+          <div x-ref="cbody"
+            class="text-sm text-gray-300 prose prose-sm prose-invert max-w-none overflow-hidden transition-[max-height] duration-300"
+            :style="!expanded && overflows ? 'max-height: 160px' : ''">
+            {{ comment.body_rendered|safe }}
+          </div>
+          <button x-show="overflows" x-cloak type="button" @click="expanded = !expanded; $nextTick(() => { if (window.drawThreadLines) drawThreadLines(); })"
+            class="text-xs text-emerald-400/70 hover:text-emerald-400 mt-1 transition-colors">
+            <span x-text="expanded ? 'Show less \u2191' : 'Read more \u2193'"></span>
+          </button>
+        </div>
+        {% include "partials/_comment_attachments_inline.html" %}
+        <div class="flex items-center justify-between mt-2">
+          <p class="text-xs text-gray-500">{{ comment.created_at|localtime_tag:"datetime" }}</p>
+          <div class="flex items-center gap-2">
+            {% if comment.is_edited %}
+            <a href="{% url 'comment_versions' ref=ticket.reference_number comment_id=comment.id %}"
+              class="text-xs text-gray-500 hover:text-gray-400 transition-colors" data-versions-url>View history</a>
+            {% endif %}
+            {% if entry.can_edit %}
+            {% with cstr=comment.id|stringformat:"s" %}{% with body_id="cb-"|add:cstr %}
+            {{ comment.body|json_script:body_id }}
+            <button type="button" class="text-xs text-emerald-400/60 hover:text-emerald-400 transition-colors"
+              data-edit-comment="{{ comment.id }}" data-edit-body-id="{{ body_id }}"
+              data-edit-updated-at="{{ comment.updated_at|date:'c' }}">
+              Edit
+            </button>
+            {% endwith %}{% endwith %}
+            {% endif %}
+            {% if entry.can_delete %}
+            <button type="button" class="text-xs text-red-400/60 hover:text-red-400 transition-colors"
+              data-delete-comment="{{ comment.id }}" data-delete-type="{{ entry.delete_type }}">
+              Delete
+            </button>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# Priority 4: On-behalf — RIGHT side, amber/gold neon gradient border #}
+    {% elif comment.comment_type == "on_behalf" %}
+    <div class="flex md:justify-end relative timeline-slide-right" data-comment-id="{{ comment.id }}" {% if comment.parent_id %} data-parent-id="{{ comment.parent_id }}" {% endif %}{% if comment.thread_root_id %}
+      data-thread-root-id="{{ comment.thread_root_id }}" {% endif %}>
+      <div class="md:w-[calc(50%-1.5rem)] w-full md:ml-auto">
+        <div class="p-4 rounded-xl bg-white/5 border border-white/10 neon-border-on-behalf">
+          <div class="flex items-center gap-2 mb-2">
+            <div class="relative shrink-0">
+              <div class="w-7 h-7 rounded-full bg-amber-500/20 flex items-center justify-center">
+                <span class="text-xs font-semibold text-amber-400">{{ comment.author_name|initials }}</span>
+              </div>
+              {% if is_unread %}
+              <div class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-blue-500 border border-[#0a0a0f]"
+                aria-label="Unread"></div>
+              {% endif %}
+            </div>
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-sm font-medium text-amber-300 truncate">{{ comment.author_name }}</span>
+              <span
+                class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20 shrink-0">
+                On Behalf #{{ comment.sequence_number }}
+              </span>
+              {% if comment.is_edited %}
+              <span class="text-xs text-gray-500 italic">(edited)</span>
+              {% endif %}
+            </div>
+          </div>
+          <p class="text-xs text-amber-400 mb-1">On behalf of {{ ticket.organization_name }}</p>
+          {# Quoted header for replies #}
+          {% if comment.parent_id and comment.parent_body_preview %}
+          <div
+            class="mb-2 px-3 py-1.5 rounded-lg cursor-pointer hover:brightness-125 transition-all bg-amber-500/5 border-l-2 border-amber-500/20"
+            onclick="var el=document.querySelector('[data-comment-id=\'{{ comment.parent_id }}\']');if(el){var rect=el.getBoundingClientRect();var targetY=window.pageYOffset+rect.top-window.innerHeight/2+rect.height/2;window.scrollTo({top:targetY,behavior:'smooth'});var card=el.querySelector('.rounded-xl');if(card){card.classList.add('flash-highlight');setTimeout(function(){card.classList.remove('flash-highlight')},2500);}}"
+            role="button" tabindex="0">
+            <p class="text-xs text-amber-400/70 truncate">
+              &cularr; Replying to {{ comment.parent_author_name }}{% if comment.parent_sequence_number %} #{{ comment.parent_sequence_number }}{% endif %}: {{ comment.parent_body_preview|truncatechars:120 }}
+            </p>
+          </div>
+          {% endif %}
+          {# Comment body with truncation #}
+          <div x-data="{ expanded: false, overflows: false }"
+            x-init="$nextTick(() => { overflows = $refs.cbody.scrollHeight > 160; })">
+            <div x-ref="cbody"
+              class="text-sm text-gray-300 prose prose-sm prose-invert max-w-none overflow-hidden transition-[max-height] duration-300"
+              :style="!expanded && overflows ? 'max-height: 160px' : ''">
+              {{ comment.body_rendered|safe }}
+            </div>
+            <button x-show="overflows" x-cloak type="button" @click="expanded = !expanded; $nextTick(() => { if (window.drawThreadLines) drawThreadLines(); })"
+              class="text-xs text-amber-400/70 hover:text-amber-400 mt-1 transition-colors">
+              <span x-text="expanded ? 'Show less \u2191' : 'Read more \u2193'"></span>
+            </button>
+          </div>
+          {% include "partials/_comment_attachments_inline.html" %}
+          <div class="flex items-center justify-between mt-2">
+            <p class="text-xs text-gray-500">{{ comment.created_at|localtime_tag:"datetime" }}</p>
+            <div class="flex items-center gap-2">
+              {% if comment.is_edited %}
+              <a href="{% url 'comment_versions' ref=ticket.reference_number comment_id=comment.id %}"
+                class="text-xs text-gray-500 hover:text-gray-400 transition-colors" data-versions-url>View history</a>
+              {% endif %}
+              {% if entry.can_edit %}
+              {% with cstr=comment.id|stringformat:"s" %}{% with body_id="cb-"|add:cstr %}
+              {{ comment.body|json_script:body_id }}
+              <button type="button" class="text-xs text-amber-400/60 hover:text-amber-400 transition-colors"
+                data-edit-comment="{{ comment.id }}" data-edit-body-id="{{ body_id }}"
+                data-edit-updated-at="{{ comment.updated_at|date:'c' }}">
+                Edit
+              </button>
+              {% endwith %}{% endwith %}
+              {% endif %}
+              {% if entry.can_delete %}
+              <button type="button" class="text-xs text-red-400/60 hover:text-red-400 transition-colors"
+                data-delete-comment="{{ comment.id }}" data-delete-type="{{ entry.delete_type }}">
+                Delete
+              </button>
+              {% endif %}
+              <button type="button" class="text-xs text-amber-400/60 hover:text-amber-400 transition-colors"
+                onclick="document.getElementById('parent_id').value='{{ comment.id }}'; document.getElementById('reply-indicator').classList.remove('hidden'); document.getElementById('reply-seq').textContent='#{{ comment.sequence_number }}'; document.getElementById('comment-body').focus();">
+                Reply
+              </button>
+              {% if not is_thread_view %}
+              {% with comment_id_str=comment.id|stringformat:"s" %}
+              {% if comment_id_str|in_set:thread_root_ids %}
+              <a href="{% url 'ticket_thread' ref=ticket.reference_number comment_id=comment.id %}#activity-card"
+                class="text-xs text-amber-400/60 hover:text-amber-400 transition-colors">
+                See Thread
+              </a>
+              {% else %}
+              {% if comment.parent_id %}
+              <a href="{% url 'ticket_thread' ref=ticket.reference_number comment_id=comment.parent_id %}#activity-card"
+                class="text-xs text-amber-400/60 hover:text-amber-400 transition-colors">
+                See Thread
+              </a>
+              {% endif %}
+              {% endif %}
+              {% endwith %}
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# Priority 5: Staff public — LEFT side (violet neon gradient) #}
+    {% elif comment.author_role == "staff" or comment.author_role == "admin" %}
+    <div
+      class="flex {% if is_operator_internal and comment.timeline_side == 'right' %}md:justify-end{% else %}md:justify-start{% endif %} relative {% if is_operator_internal and comment.timeline_side == 'right' %}timeline-slide-right{% else %}timeline-slide-left{% endif %}"
+      data-comment-id="{{ comment.id }}" {% if comment.parent_id %} data-parent-id="{{ comment.parent_id }}" {% endif %}{% if comment.thread_root_id %} data-thread-root-id="{{ comment.thread_root_id }}" {% endif %}>
+      <div
+        class="md:w-[calc(50%-1.5rem)] w-full {% if is_operator_internal and comment.timeline_side == 'right' %}md:ml-auto{% else %}md:mr-auto{% endif %}">
+        <div
+          class="p-4 rounded-xl bg-white/5 border border-white/10 {% if is_operator_internal and comment.timeline_side == 'right' %}neon-border-client{% else %}neon-border-staff{% endif %}">
+          <div class="flex items-center gap-2 mb-2">
+            <div class="relative shrink-0">
+              <div
+                class="w-7 h-7 rounded-full {% if is_operator_internal and comment.timeline_side == 'right' %}bg-emerald-500/20{% else %}bg-violet-500/20{% endif %} flex items-center justify-center">
+                <span
+                  class="text-xs font-semibold {% if is_operator_internal and comment.timeline_side == 'right' %}text-emerald-400{% else %}text-violet-400{% endif %}">{{ comment.author_name|initials }}</span>
+              </div>
+              {% if is_unread %}
+              <div class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-blue-500 border border-[#0a0a0f]"
+                aria-label="Unread"></div>
+              {% endif %}
+            </div>
+            <div class="flex items-center gap-2 min-w-0">
+              <span
+                class="text-sm font-medium {% if is_operator_internal and comment.timeline_side == 'right' %}text-emerald-300{% else %}text-violet-300{% endif %} truncate">{{ comment.author_name }}</span>
+              <span
+                class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium {% if is_operator_internal and comment.timeline_side == 'right' %}bg-emerald-500/10 text-emerald-400 border border-emerald-500/20{% else %}bg-violet-500/10 text-violet-400 border border-violet-500/20{% endif %} shrink-0">
+                Staff #{{ comment.sequence_number }}
+              </span>
+              {% if is_operator_internal and comment.timeline_side %}
+              <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium shrink-0
+                          {% if comment.timeline_side == 'left' %}bg-cyan-500/10 text-cyan-400 border border-cyan-500/20
+                          {% else %}bg-emerald-500/10 text-emerald-400 border border-emerald-500/20{% endif %}">
+                {% if comment.timeline_side == "left" %}Tech{% else %}Stakeholder{% endif %}
+              </span>
+              {% endif %}
+              {% if comment.is_edited %}
+              <span class="text-xs text-gray-500 italic">(edited)</span>
+              {% endif %}
+            </div>
+          </div>
+          {# Quoted header for replies #}
+          {% if comment.parent_id and comment.parent_body_preview %}
+          <div
+            class="mb-2 px-3 py-1.5 rounded-lg cursor-pointer hover:brightness-125 transition-all {% if is_operator_internal and comment.timeline_side == 'right' %}bg-emerald-500/5 border-l-2 border-emerald-500/20{% else %}bg-violet-500/5 border-l-2 border-violet-500/20{% endif %}"
+            onclick="var el=document.querySelector('[data-comment-id=\'{{ comment.parent_id }}\']');if(el){var rect=el.getBoundingClientRect();var targetY=window.pageYOffset+rect.top-window.innerHeight/2+rect.height/2;window.scrollTo({top:targetY,behavior:'smooth'});var card=el.querySelector('.rounded-xl');if(card){card.classList.add('flash-highlight');setTimeout(function(){card.classList.remove('flash-highlight')},2500);}}"
+            role="button" tabindex="0">
+            <p
+              class="text-xs {% if is_operator_internal and comment.timeline_side == 'right' %}text-emerald-400/70{% else %}text-violet-400/70{% endif %} truncate">
+              &cularr; Replying to {{ comment.parent_author_name }}{% if comment.parent_sequence_number %} #{{ comment.parent_sequence_number }}{% endif %}: {{ comment.parent_body_preview|truncatechars:120 }}
+            </p>
+          </div>
+          {% endif %}
+          {# Comment body with truncation #}
+          <div x-data="{ expanded: false, overflows: false }"
+            x-init="$nextTick(() => { overflows = $refs.cbody.scrollHeight > 160; })">
+            <div x-ref="cbody"
+              class="text-sm text-gray-300 prose prose-sm prose-invert max-w-none overflow-hidden transition-[max-height] duration-300"
+              :style="!expanded && overflows ? 'max-height: 160px' : ''">
+              {{ comment.body_rendered|safe }}
+            </div>
+            <button x-show="overflows" x-cloak type="button" @click="expanded = !expanded; $nextTick(() => { if (window.drawThreadLines) drawThreadLines(); })"
+              class="text-xs {% if is_operator_internal and comment.timeline_side == 'right' %}text-emerald-400/70 hover:text-emerald-400{% else %}text-violet-400/70 hover:text-violet-400{% endif %} mt-1 transition-colors">
+              <span x-text="expanded ? 'Show less \u2191' : 'Read more \u2193'"></span>
+            </button>
+          </div>
+          {% include "partials/_comment_attachments_inline.html" %}
+          <div class="flex items-center justify-between mt-2">
+            <p class="text-xs text-gray-500">{{ comment.created_at|localtime_tag:"datetime" }}</p>
+            <div class="flex items-center gap-2">
+              {% if comment.is_edited %}
+              <a href="{% url 'comment_versions' ref=ticket.reference_number comment_id=comment.id %}"
+                class="text-xs text-gray-500 hover:text-gray-400 transition-colors" data-versions-url>View history</a>
+              {% endif %}
+              {% if entry.can_edit %}
+              {% with cstr=comment.id|stringformat:"s" %}{% with body_id="cb-"|add:cstr %}
+              {{ comment.body|json_script:body_id }}
+              <button type="button"
+                class="text-xs {% if is_operator_internal and comment.timeline_side == 'right' %}text-emerald-400/60 hover:text-emerald-400{% else %}text-violet-400/60 hover:text-violet-400{% endif %} transition-colors"
+                data-edit-comment="{{ comment.id }}" data-edit-body-id="{{ body_id }}"
+                data-edit-updated-at="{{ comment.updated_at|date:'c' }}">
+                Edit
+              </button>
+              {% endwith %}{% endwith %}
+              {% endif %}
+              {% if entry.can_delete %}
+              <button type="button" class="text-xs text-red-400/60 hover:text-red-400 transition-colors"
+                data-delete-comment="{{ comment.id }}" data-delete-type="{{ entry.delete_type }}">
+                Delete
+              </button>
+              {% endif %}
+              <button type="button"
+                class="text-xs {% if is_operator_internal and comment.timeline_side == 'right' %}text-emerald-400/60 hover:text-emerald-400{% else %}text-violet-400/60 hover:text-violet-400{% endif %} transition-colors"
+                onclick="document.getElementById('parent_id').value='{{ comment.id }}'; document.getElementById('reply-indicator').classList.remove('hidden'); document.getElementById('reply-seq').textContent='#{{ comment.sequence_number }}'; document.getElementById('comment-body').focus();">
+                Reply
+              </button>
+              {% if not is_thread_view %}
+              {% with comment_id_str=comment.id|stringformat:"s" %}
+              {% if comment_id_str|in_set:thread_root_ids %}
+              <a href="{% url 'ticket_thread' ref=ticket.reference_number comment_id=comment.id %}#activity-card"
+                class="text-xs {% if is_operator_internal and comment.timeline_side == 'right' %}text-emerald-400/60 hover:text-emerald-400{% else %}text-violet-400/60 hover:text-violet-400{% endif %} transition-colors">
+                See Thread
+              </a>
+              {% else %}
+              {% if comment.parent_id %}
+              <a href="{% url 'ticket_thread' ref=ticket.reference_number comment_id=comment.parent_id %}#activity-card"
+                class="text-xs {% if is_operator_internal and comment.timeline_side == 'right' %}text-emerald-400/60 hover:text-emerald-400{% else %}text-violet-400/60 hover:text-violet-400{% endif %} transition-colors">
+                See Thread
+              </a>
+              {% endif %}
+              {% endif %}
+              {% endwith %}
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# Priority 6: Client public — RIGHT side (emerald neon gradient) #}
+    {% else %}
+    <div class="flex md:justify-end relative timeline-slide-right" data-comment-id="{{ comment.id }}" {% if comment.parent_id %} data-parent-id="{{ comment.parent_id }}" {% endif %}{% if comment.thread_root_id %}
+      data-thread-root-id="{{ comment.thread_root_id }}" {% endif %}>
+      <div class="md:w-[calc(50%-1.5rem)] w-full md:ml-auto">
+        <div class="p-4 rounded-xl bg-white/5 border border-white/10 neon-border-client">
+          <div class="flex items-center gap-2 mb-2">
+            <div class="relative shrink-0">
+              <div class="w-7 h-7 rounded-full bg-emerald-500/20 flex items-center justify-center">
+                <span class="text-xs font-semibold text-emerald-400">{{ comment.author_name|initials }}</span>
+              </div>
+              {% if is_unread %}
+              <div class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-blue-500 border border-[#0a0a0f]"
+                aria-label="Unread"></div>
+              {% endif %}
+            </div>
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-sm font-medium text-emerald-300 truncate">{{ comment.author_name }}</span>
+              <span
+                class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shrink-0">
+                #{{ comment.sequence_number }}
+              </span>
+              {% if comment.is_edited %}
+              <span class="text-xs text-gray-500 italic">(edited)</span>
+              {% endif %}
+            </div>
+          </div>
+          {# Quoted header for replies #}
+          {% if comment.parent_id and comment.parent_body_preview %}
+          <div
+            class="mb-2 px-3 py-1.5 rounded-lg cursor-pointer hover:brightness-125 transition-all bg-emerald-500/5 border-l-2 border-emerald-500/20"
+            onclick="var el=document.querySelector('[data-comment-id=\'{{ comment.parent_id }}\']');if(el){var rect=el.getBoundingClientRect();var targetY=window.pageYOffset+rect.top-window.innerHeight/2+rect.height/2;window.scrollTo({top:targetY,behavior:'smooth'});var card=el.querySelector('.rounded-xl');if(card){card.classList.add('flash-highlight');setTimeout(function(){card.classList.remove('flash-highlight')},2500);}}"
+            role="button" tabindex="0">
+            <p class="text-xs text-emerald-400/70 truncate">
+              &cularr; Replying to {{ comment.parent_author_name }}{% if comment.parent_sequence_number %} #{{ comment.parent_sequence_number }}{% endif %}: {{ comment.parent_body_preview|truncatechars:120 }}
+            </p>
+          </div>
+          {% endif %}
+          {# Comment body with truncation #}
+          <div x-data="{ expanded: false, overflows: false }"
+            x-init="$nextTick(() => { overflows = $refs.cbody.scrollHeight > 160; })">
+            <div x-ref="cbody"
+              class="text-sm text-gray-300 prose prose-sm prose-invert max-w-none overflow-hidden transition-[max-height] duration-300"
+              :style="!expanded && overflows ? 'max-height: 160px' : ''">
+              {{ comment.body_rendered|safe }}
+            </div>
+            <button x-show="overflows" x-cloak type="button" @click="expanded = !expanded; $nextTick(() => { if (window.drawThreadLines) drawThreadLines(); })"
+              class="text-xs text-emerald-400/70 hover:text-emerald-400 mt-1 transition-colors">
+              <span x-text="expanded ? 'Show less \u2191' : 'Read more \u2193'"></span>
+            </button>
+          </div>
+          {% include "partials/_comment_attachments_inline.html" %}
+          <div class="flex items-center justify-between mt-2">
+            <p class="text-xs text-gray-500">{{ comment.created_at|localtime_tag:"datetime" }}</p>
+            <div class="flex items-center gap-2">
+              {% if comment.is_edited %}
+              <a href="{% url 'comment_versions' ref=ticket.reference_number comment_id=comment.id %}"
+                class="text-xs text-gray-500 hover:text-gray-400 transition-colors" data-versions-url>View history</a>
+              {% endif %}
+              {% if entry.can_edit %}
+              {% with cstr=comment.id|stringformat:"s" %}{% with body_id="cb-"|add:cstr %}
+              {{ comment.body|json_script:body_id }}
+              <button type="button" class="text-xs text-emerald-400/60 hover:text-emerald-400 transition-colors"
+                data-edit-comment="{{ comment.id }}" data-edit-body-id="{{ body_id }}"
+                data-edit-updated-at="{{ comment.updated_at|date:'c' }}">
+                Edit
+              </button>
+              {% endwith %}{% endwith %}
+              {% endif %}
+              {% if entry.can_delete %}
+              <button type="button" class="text-xs text-red-400/60 hover:text-red-400 transition-colors"
+                data-delete-comment="{{ comment.id }}" data-delete-type="{{ entry.delete_type }}">
+                Delete
+              </button>
+              {% endif %}
+              <button type="button" class="text-xs text-emerald-400/60 hover:text-emerald-400 transition-colors"
+                onclick="document.getElementById('parent_id').value='{{ comment.id }}'; document.getElementById('reply-indicator').classList.remove('hidden'); document.getElementById('reply-seq').textContent='#{{ comment.sequence_number }}'; document.getElementById('comment-body').focus();">
+                Reply
+              </button>
+              {% if not is_thread_view %}
+              {% with comment_id_str=comment.id|stringformat:"s" %}
+              {% if comment_id_str|in_set:thread_root_ids %}
+              <a href="{% url 'ticket_thread' ref=ticket.reference_number comment_id=comment.id %}#activity-card"
+                class="text-xs text-emerald-400/60 hover:text-emerald-400 transition-colors">
+                See Thread
+              </a>
+              {% else %}
+              {% if comment.parent_id %}
+              <a href="{% url 'ticket_thread' ref=ticket.reference_number comment_id=comment.parent_id %}#activity-card"
+                class="text-xs text-emerald-400/60 hover:text-emerald-400 transition-colors">
+                See Thread
+              </a>
+              {% endif %}
+              {% endif %}
+              {% endwith %}
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    {% endwith %}
+    {% endif %}
+
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="text-sm text-gray-500 text-center py-4">No activity recorded.</p>
+  {% endif %}
+</div>

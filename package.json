@@ -1,0 +1,23 @@
+{
+  "name": "ticket-system",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.2.1",
+    "tailwindcss": "^4.2.1",
+    "vite": "^7.3.1"
+  },
+  "dependencies": {
+    "@alpinejs/intersect": "^3.15.8",
+    "@fontsource-variable/inter": "^5.2.8",
+    "@fontsource-variable/jetbrains-mono": "^5.2.8",
+    "@tailwindcss/typography": "^0.5.19",
+    "alpinejs": "^3.15.8",
+    "chart.js": "^4.5.1",
+    "htmx.org": "^2.0.8"
+  }
+}

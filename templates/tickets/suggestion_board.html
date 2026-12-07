@@ -1,0 +1,119 @@
+{% extends "layouts/portal_shell.html" %}
+{% load static ticket_tags dropdown_tags %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto">
+  <!-- Header: title + My Vote pill + New Suggestion CTA -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+    <div>
+      <h1 class="text-2xl font-bold text-white">Suggestion Board</h1>
+      <p class="text-sm text-gray-500 mt-1">
+        Cross-client feedback. Vote on the idea you most want built.
+      </p>
+    </div>
+    <div class="flex items-center gap-3">
+      {% include "partials/_my_vote_pill.html" %}
+      <a href="{% url 'suggestion_create' %}"
+         class="px-4 py-2 rounded-xl text-sm font-medium text-white
+                bg-gradient-to-r from-violet-600 to-blue-500
+                hover:shadow-[0_0_30px_rgba(124,58,237,0.4)]
+                focus-visible:shadow-[0_0_30px_rgba(124,58,237,0.4)]
+                focus-visible:outline-none
+                transition-all
+                inline-flex items-center gap-1.5">
+        + New Suggestion
+      </a>
+    </div>
+  </div>
+
+  <!-- Filters bar: search + status + hide toggles -->
+  <div class="flex flex-col sm:flex-row sm:items-center gap-3 mb-4">
+    <form method="GET" action="{% url 'suggestion_board' %}" class="flex flex-1 items-center gap-2 relative z-10">
+      <label for="q-input" class="sr-only">Search suggestions</label>
+      <input id="q-input" type="search" name="q" value="{{ search }}"
+             placeholder="Search title or body..."
+             class="flex-1 px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-sm text-gray-200
+                    placeholder:text-gray-600
+                    focus-visible:border-violet-500/50
+                    focus-visible:shadow-[0_0_20px_rgba(124,58,237,0.15)]
+                    focus-visible:outline-none" />
+      <label for="status-select" class="sr-only">Filter by status</label>
+      {% include "partials/_dropdown.html" with name="status" id="status-select" choices="open:Open|planning:Planning|in_progress:In Progress|shipped:Shipped|declined:Declined"|csv_choices|prepend_empty:"All statuses" selected=status_filter|default:"" placeholder="All statuses" width_class="w-auto min-w-[10rem]" %}
+      <button type="submit" class="px-4 py-2 rounded-xl text-sm text-white bg-white/10
+                                    hover:bg-white/15 transition-all">
+        Filter
+      </button>
+      {% if search or status_filter %}
+      <a href="{% url 'suggestion_board' %}"
+         class="px-3 py-2 rounded-xl text-xs text-gray-500 hover:text-gray-300 transition-all">
+        Clear
+      </a>
+      {% endif %}
+    </form>
+    {% include "partials/_hide_suggestion_status_toggles.html" %}
+  </div>
+
+  <!-- Table -->
+  {% if suggestions %}
+  <div class="overflow-x-auto rounded-2xl bg-white/5 backdrop-blur-xl border border-white/10">
+    <table class="min-w-full divide-y divide-white/5" aria-label="Suggestion list">
+      <thead>
+        <tr>
+          <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+            <a href="{% sort_url 'reference_number' %}">Ref</a>
+          </th>
+          <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+            <a href="{% sort_url 'title' %}">Title</a>
+          </th>
+          <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+            <a href="{% sort_url 'status' %}">Status</a>
+          </th>
+          <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+            <a href="{% sort_url 'vote_count' %}">Votes</a>
+          </th>
+          <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+            <a href="{% sort_url 'comment_count' %}">Comments</a>
+          </th>
+          {% if is_staff_role %}
+          <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Author</th>
+          <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Organization</th>
+          {% endif %}
+          <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+            <a href="{% sort_url 'created_at' %}">Created</a>
+          </th>
+          <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+            Activity
+          </th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-white/5">
+        {% for s in suggestions %}
+          {% include "tickets/partials/_suggestion_row.html" with s=s %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="text-center py-16 rounded-2xl bg-white/5 backdrop-blur-xl border border-white/10">
+    <p class="text-gray-500 text-sm">No suggestions yet.</p>
+  </div>
+  {% endif %}
+
+  <!-- Pagination -->
+  {% if total_pages > 1 %}
+  <nav aria-label="Pagination" class="mt-4 flex items-center justify-between text-sm text-gray-500">
+    <span>Page {{ page }} of {{ total_pages }} ({{ total_count }} total)</span>
+    <div class="flex items-center gap-2">
+      {% if page > 1 %}
+      <a href="{% query_string page=page|add:'-1' %}"
+         class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-gray-300">&larr; Prev</a>
+      {% endif %}
+      {% if page < total_pages %}
+      <a href="{% query_string page=page|add:'1' %}"
+         class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-gray-300">Next &rarr;</a>
+      {% endif %}
+    </div>
+  </nav>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends "layouts/portal_shell.html" %}
+{% load dropdown_tags %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto space-y-6">
+  <!-- Header -->
+  <div>
+    <h1 class="text-2xl font-bold text-white">Edit User</h1>
+    <p class="text-sm text-gray-400 mt-1 font-mono">{{ target_user.email }}</p>
+    <p class="text-sm text-gray-500 mt-0.5">{{ target_user.full_name }}</p>
+  </div>
+
+  <!-- Form -->
+  <form method="post" class="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 p-6 space-y-6">
+    {% csrf_token %}
+
+    <!-- Role -->
+    <div>
+      <label for="role" class="block text-sm font-medium text-gray-300 mb-2">Role</label>
+      {% include "partials/_dropdown.html" with name="role" id="role" choices=roles selected=target_user.role|default:"" %}
+    </div>
+
+    <!-- Org Admin -->
+    <div class="flex items-center gap-3">
+      <input type="checkbox" id="is_org_admin" name="is_org_admin"
+        {% if target_user.is_org_admin %}checked{% endif %}
+        class="w-4 h-4 rounded border-white/20 bg-white/5 text-violet-500
+               focus-visible:ring-violet-500 focus-visible:ring-offset-0">
+      <label for="is_org_admin" class="text-sm text-gray-300">Organization Admin</label>
+    </div>
+
+    <!-- Active -->
+    <div class="flex items-center gap-3">
+      <input type="checkbox" id="is_active" name="is_active"
+        {% if target_user.is_active %}checked{% endif %}
+        class="w-4 h-4 rounded border-white/20 bg-white/5 text-violet-500
+               focus-visible:ring-violet-500 focus-visible:ring-offset-0">
+      <label for="is_active" class="text-sm text-gray-300">Active</label>
+    </div>
+
+    <!-- Actions -->
+    <div class="flex items-center gap-3 pt-4 border-t border-white/10">
+      <button type="submit"
+        class="px-5 py-2 rounded-lg text-sm font-medium text-white
+               bg-gradient-to-r from-violet-600 to-blue-500
+               hover:from-violet-500 hover:to-blue-400
+               hover:shadow-[0_0_30px_rgba(124,58,237,0.4)]
+               active:scale-[0.98] transition-all duration-300">
+        Save Changes
+      </button>
+      <a href="{% url 'staff_user_list' %}"
+        class="px-5 py-2 rounded-lg text-sm font-medium text-gray-400
+               border border-white/10 hover:bg-white/5 hover:text-gray-200 transition-all">
+        Cancel
+      </a>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,259 @@
+{% extends "layouts/portal_shell.html" %}
+{% load dropdown_tags %}
+
+{% block title %}{{ meta.label }} — {{ brand.site_name }}{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto">
+  <!-- Breadcrumb (§3.24) -->
+  <nav class="flex items-center gap-2 text-sm mb-6" aria-label="Breadcrumb">
+    <a href="{% url 'ticket_list' %}" class="text-gray-500 hover:text-gray-200 transition-colors">Tickets</a>
+    <span class="text-gray-600 select-none">&rsaquo;</span>
+    <a href="{{ new_ticket_url }}" class="text-gray-500 hover:text-gray-200 transition-colors">New Ticket</a>
+    <span class="text-gray-600 select-none">&rsaquo;</span>
+    <span class="text-gray-200">{{ meta.label }}</span>
+  </nav>
+
+  <h1 class="text-2xl font-semibold text-white mb-6">{{ meta.label }}</h1>
+
+  <div class="mb-6 p-4 rounded-xl bg-amber-500/5 border border-amber-500/30 text-sm text-amber-200">
+    <strong class="block mb-1">Before submitting — please include everything relevant.</strong>
+    Tickets missing critical details (URL where the error occurs &bull; exact error message or screenshot &bull; who is affected &bull; what you've already tried) may be <strong>cancelled</strong> due to <em>"Insufficient Context"</em>.
+  </div>
+
+  {% include "partials/form_errors.html" %}
+
+  <form method="POST" enctype="multipart/form-data" class="space-y-6"
+        x-data="{ submitting: false, showConfirm: false }"
+        @submit.prevent="showConfirm = true">
+    {% csrf_token %}
+    {% if service_line %}<input type="hidden" name="service_line" value="{{ service_line }}">{% endif %}
+
+    {% if organizations %}
+    <div class="p-4 rounded-xl bg-amber-500/5 border border-amber-500/20" x-data="{ selectedOrg: '', serviceLineOrgIds: '{{ service_line_org_ids|join:',' }}'.split(',').filter(Boolean) }" x-effect="if (!serviceLineOrgIds.includes(selectedOrg)) document.querySelectorAll('input[name=service_line]').forEach(r => r.checked = false)">
+      <label for="id_on_behalf_org_id" class="block text-sm font-medium text-amber-300 mb-2">
+        Open on behalf of
+      </label>
+      <p class="text-xs text-gray-400 mb-2">Select a client organization if opening this ticket on their behalf.</p>
+      {% include "partials/_dropdown.html" with name="on_behalf_org_id" id="id_on_behalf_org_id" choices=organizations|to_choices:"id,name"|prepend_empty:"-- My own ticket --" selected="" placeholder="-- My own ticket --" x_model="selectedOrg" %}
+      <div x-show="serviceLineOrgIds.includes(selectedOrg)" x-transition class="mt-3">
+        <label class="block text-sm font-medium text-amber-300 mb-2">Service Type</label>
+        <div class="flex gap-3">
+          <label class="flex items-center gap-2 px-3 py-2 rounded-lg bg-white/5 border border-white/10 cursor-pointer hover:bg-white/10 transition-colors">
+            <input type="radio" name="service_line" value="product" class="text-violet-500 focus:ring-violet-500"> <span class="text-sm text-gray-300">{{ brand.product_name }}</span>
+          </label>
+          <label class="flex items-center gap-2 px-3 py-2 rounded-lg bg-white/5 border border-white/10 cursor-pointer hover:bg-white/10 transition-colors">
+            <input type="radio" name="service_line" value="it_general" class="text-cyan-500 focus:ring-cyan-500"> <span class="text-sm text-gray-300">General IT</span>
+          </label>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Title -->
+    <div>
+      <label for="id_title" class="block text-sm font-medium text-gray-300 mb-2">Subject</label>
+      {% if form.title.errors %}
+      <div class="mb-1">
+        {% for error in form.title.errors %}
+        <p class="text-xs text-red-400">{{ error }}</p>
+        {% endfor %}
+      </div>
+      {% endif %}
+      <input type="text" name="title" id="id_title" value="{{ form.title.value|default:'' }}" maxlength="300"
+        placeholder="e.g. Client can't log into the client portal — or — Need access to invoices@acme.example.org"
+        class="w-full px-4 py-3 rounded-xl text-sm text-gray-100
+                    bg-white/5 border {% if form.title.errors %}border-red-500/50{% else %}border-white/10{% endif %}
+                    placeholder:text-gray-500
+                    focus-visible:outline-none focus-visible:border-violet-500/50
+                    focus-visible:shadow-[0_0_20px_rgba(124,58,237,0.15)]
+                    focus-visible:bg-white/[0.08]
+                    transition-all duration-300" autocomplete="off">
+      <p class="mt-1 text-xs text-gray-500">Keep it short, like an email subject.</p>
+    </div>
+
+    <!-- Description -->
+    <div>
+      <label for="id_description" class="block text-sm font-medium text-gray-300 mb-2">Describe the issue or request</label>
+      {% if form.description.errors %}
+      <div class="mb-1">
+        {% for error in form.description.errors %}
+        <p class="text-xs text-red-400">{{ error }}</p>
+        {% endfor %}
+      </div>
+      {% endif %}
+      <textarea name="description" id="id_description" rows="6"
+        placeholder="What happened, or what do you need? Include the exact error message word-for-word, date/time it occurred, and any relevant details."
+        class="w-full px-4 py-3 rounded-xl text-sm text-gray-100
+                       bg-white/5 border {% if form.description.errors %}border-red-500/50{% else %}border-white/10{% endif %}
+                       placeholder:text-gray-500
+                       focus-visible:outline-none focus-visible:border-violet-500/50
+                       focus-visible:shadow-[0_0_20px_rgba(124,58,237,0.15)]
+                       focus-visible:bg-white/[0.08]
+                       transition-all duration-300 resize-none leading-relaxed">{{ form.description.value|default:'' }}</textarea>
+      <p class="mt-1 text-xs text-gray-500">The more detail, the faster we can help. Paste exact error text where possible.</p>
+    </div>
+
+    <!-- Who is affected -->
+    <div>
+      <label for="id_affected_person" class="block text-sm font-medium text-gray-300 mb-2">Who is affected?</label>
+      {% if form.affected_person.errors %}
+      <div class="mb-1">
+        {% for error in form.affected_person.errors %}
+        <p class="text-xs text-red-400">{{ error }}</p>
+        {% endfor %}
+      </div>
+      {% endif %}
+      <input type="text" name="affected_person" id="id_affected_person" value="{{ form.affected_person.value|default:'' }}" maxlength="500"
+        placeholder='e.g. John Smith (ID: 12345), john@example.com, or "myself"' required
+        class="w-full px-4 py-3 rounded-xl text-sm text-gray-100
+               bg-white/5 border {% if form.affected_person.errors %}border-red-500/50{% else %}border-white/10{% endif %}
+               placeholder:text-gray-500
+               focus-visible:outline-none focus-visible:border-violet-500/50
+               focus-visible:shadow-[0_0_20px_rgba(124,58,237,0.15)]
+               focus-visible:bg-white/[0.08]
+               transition-all duration-300" autocomplete="off">
+      <p class="mt-1 text-xs text-gray-500">Name, customer ID, or email. If it's your own account, write "myself".</p>
+    </div>
+
+    <!-- Desired outcome -->
+    <div>
+      <label for="id_desired_outcome" class="block text-sm font-medium text-gray-300 mb-2">What outcome do you need?</label>
+      {% if form.desired_outcome.errors %}
+      <div class="mb-1">
+        {% for error in form.desired_outcome.errors %}
+        <p class="text-xs text-red-400">{{ error }}</p>
+        {% endfor %}
+      </div>
+      {% endif %}
+      <textarea name="desired_outcome" id="id_desired_outcome" rows="4" required
+        placeholder="e.g. Client should receive the monthly report email — or — I need read &amp; send access to invoices@acme.example.org"
+        class="w-full px-4 py-3 rounded-xl text-sm text-gray-100
+               bg-white/5 border {% if form.desired_outcome.errors %}border-red-500/50{% else %}border-white/10{% endif %}
+               placeholder:text-gray-500
+               focus-visible:outline-none focus-visible:border-violet-500/50
+               focus-visible:shadow-[0_0_20px_rgba(124,58,237,0.15)]
+               focus-visible:bg-white/[0.08]
+               transition-all duration-300 resize-none leading-relaxed">{{ form.desired_outcome.value|default:'' }}</textarea>
+      <p class="mt-1 text-xs text-gray-500">Describe what "done" looks like — whether fixing a problem or fulfilling a request.</p>
+    </div>
+
+    <!-- Already tried -->
+    <div>
+      <label for="id_already_tried" class="block text-sm font-medium text-gray-300 mb-2">What have you already checked or tried?</label>
+      {% if form.already_tried.errors %}
+      <div class="mb-1">
+        {% for error in form.already_tried.errors %}
+        <p class="text-xs text-red-400">{{ error }}</p>
+        {% endfor %}
+      </div>
+      {% endif %}
+      <textarea name="already_tried" id="id_already_tried" rows="4" required
+        placeholder="e.g. Asked the client to check spam/junk, verified their email is correct in the system, tried resending from the admin panel"
+        class="w-full px-4 py-3 rounded-xl text-sm text-gray-100
+               bg-white/5 border {% if form.already_tried.errors %}border-red-500/50{% else %}border-white/10{% endif %}
+               placeholder:text-gray-500
+               focus-visible:outline-none focus-visible:border-violet-500/50
+               focus-visible:shadow-[0_0_20px_rgba(124,58,237,0.15)]
+               focus-visible:bg-white/[0.08]
+               transition-all duration-300 resize-none leading-relaxed">{{ form.already_tried.value|default:'' }}</textarea>
+      <p class="mt-1 text-xs text-gray-500">Anything you or the affected person tried before submitting. Write "Nothing yet" if you haven't had a chance.</p>
+    </div>
+
+    <!-- Impact scope -->
+    <div>
+      <label class="block text-sm font-medium text-gray-300 mb-2">How many people are affected?</label>
+      {% if form.impact_scope.errors %}
+      <div class="mb-1">
+        {% for error in form.impact_scope.errors %}
+        <p class="text-xs text-red-400">{{ error }}</p>
+        {% endfor %}
+      </div>
+      {% endif %}
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        {% for value, label in form.impact_scope.field.choices %}
+        <label class="flex items-center gap-2 px-3 py-2 rounded-lg bg-white/5 border border-white/10 cursor-pointer hover:bg-white/10 transition-colors">
+          <input type="radio" name="impact_scope" value="{{ value }}"
+                 {% if form.impact_scope.value == value %}checked{% endif %}
+                 class="text-violet-500 focus:ring-violet-500" required>
+          <span class="text-sm text-gray-300">{{ label }}</span>
+        </label>
+        {% endfor %}
+      </div>
+      <p class="mt-1 text-xs text-gray-500">Helps us prioritise. "I'm not sure" is fine.</p>
+    </div>
+
+    <!-- Source URL (optional) -->
+    <div>
+      <label for="id_source_url" class="block text-sm font-medium text-gray-300 mb-2">URL where this happens <span class="text-gray-500 font-normal">(optional)</span></label>
+      {% if form.source_url.errors %}
+      <div class="mb-1">
+        {% for error in form.source_url.errors %}
+        <p class="text-xs text-red-400">{{ error }}</p>
+        {% endfor %}
+      </div>
+      {% endif %}
+      <input type="text" name="source_url" id="id_source_url" value="{{ form.source_url.value|default:'' }}" maxlength="2048"
+        placeholder="e.g. https://app.example.com/clients/12345/reports"
+        class="w-full px-4 py-3 rounded-xl text-sm text-gray-100
+               bg-white/5 border {% if form.source_url.errors %}border-red-500/50{% else %}border-white/10{% endif %}
+               placeholder:text-gray-500
+               focus-visible:outline-none focus-visible:border-violet-500/50
+               focus-visible:shadow-[0_0_20px_rgba(124,58,237,0.15)]
+               focus-visible:bg-white/[0.08]
+               transition-all duration-300" autocomplete="off">
+      <p class="mt-1 text-xs text-gray-500">The exact page where the error or request applies, if relevant. Free text — paste whatever you have.</p>
+    </div>
+
+    <!-- File Upload -->
+    {% include "partials/file_upload.html" %}
+
+    <!-- Participant Emails — template created now, POST logic wired in Phase 4 -->
+    {% include "partials/participant_input.html" %}
+
+    <!-- Submit -->
+    <button type="submit" :disabled="submitting"
+            class="w-full px-5 py-2.5 rounded-xl font-medium text-sm text-white
+                   bg-gradient-to-r from-violet-600 to-blue-500
+                   hover:shadow-[0_0_30px_rgba(124,58,237,0.4)]
+                   hover:from-violet-500 hover:to-blue-400
+                   active:scale-[0.98]
+                   disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:shadow-none
+                   transition-all duration-300">
+      <span x-show="!submitting">Submit Ticket</span>
+      <span x-show="submitting" x-cloak>Submitting...</span>
+    </button>
+
+    <!-- Confirmation modal (always-on for v1) -->
+    <div x-show="showConfirm" x-cloak
+         @keydown.escape.window="showConfirm = false"
+         class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+         role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+      <div class="max-w-md w-full bg-[#0f0f1a] rounded-2xl border border-white/10 p-6 text-gray-200">
+        <h3 id="confirm-title" class="text-lg font-semibold text-white mb-3">Before you submit</h3>
+        <p class="text-sm mb-3">Quick check — does your ticket include:</p>
+        <ul class="text-sm space-y-1 mb-4 list-disc list-inside text-gray-300">
+          <li>The <strong>URL</strong> where the issue occurs <em>(if applicable)</em></li>
+          <li>The <strong>exact error message</strong> or a <strong>screenshot</strong></li>
+          <li><strong>Who</strong> is affected and <strong>what you've already tried</strong></li>
+        </ul>
+        <p class="text-xs text-gray-500 mb-5 italic">Vague tickets may be cancelled due to "Insufficient Context".</p>
+        <div class="flex gap-3">
+          <button type="button" @click="showConfirm = false"
+                  class="flex-1 px-4 py-2 rounded-xl text-sm text-gray-200 bg-white/5 border border-white/10 hover:bg-white/10 transition-colors">
+            Let me add more info
+          </button>
+          {# form.submit() is native DOM; it does NOT fire the submit event, so @submit.prevent will not re-open the modal. The page-loading overlay is activated manually since the native submit() bypasses the global submit listener in base.html. #}
+          <button type="button"
+                  @click="submitting = true; showConfirm = false; var o = document.getElementById('page-loading-overlay'); if (o) { o.classList.add('active'); o.setAttribute('aria-hidden', 'false'); } $el.closest('form').submit()"
+                  :disabled="submitting"
+                  class="flex-1 px-4 py-2 rounded-xl text-sm text-white bg-gradient-to-r from-violet-600 to-blue-500 hover:shadow-[0_0_30px_rgba(124,58,237,0.4)] disabled:opacity-50 transition-all">
+            <span x-show="!submitting">Submit ticket</span>
+            <span x-show="submitting" x-cloak>Submitting...</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}

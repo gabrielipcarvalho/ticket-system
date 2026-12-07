@@ -1,0 +1,120 @@
+{% extends "layouts/portal_shell.html" %}
+{% load ticket_tags dropdown_tags %}
+
+{% block content %}
+<div class="space-y-6">
+  <!-- Header -->
+  <div class="flex items-center justify-between">
+    <div>
+      <h1 class="text-2xl font-bold text-white">User Management</h1>
+      <p class="text-sm text-gray-400 mt-1">{{ total }} user{{ total|pluralize }} total.</p>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <form method="get" class="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 p-4 relative z-10">
+    <div class="flex flex-wrap items-end gap-4">
+      <!-- Search -->
+      <div class="flex-1 min-w-[200px]">
+        <label for="q" class="block text-xs font-medium text-gray-500 mb-1">Search</label>
+        <input type="text" id="q" name="q" value="{{ search }}" placeholder="Name or email..."
+          class="w-full px-3 py-2 rounded-lg text-sm text-gray-200
+                 bg-white/5 border border-white/10
+                 focus-visible:outline-none focus-visible:border-violet-500/50
+                 focus-visible:shadow-[0_0_20px_rgba(124,58,237,0.15)]
+                 focus-visible:bg-white/[0.08] transition-all placeholder-gray-600">
+      </div>
+      <!-- Organization -->
+      <div class="min-w-[160px]">
+        <label for="organization" class="block text-xs font-medium text-gray-500 mb-1">Organization</label>
+        {% include "partials/_dropdown.html" with name="organization" id="organization" choices=organizations|to_choices:"id,name"|prepend_empty:"All" selected=org_filter|default:"" placeholder="All" %}
+      </div>
+      <!-- Role -->
+      <div class="min-w-[140px]">
+        <label for="role" class="block text-xs font-medium text-gray-500 mb-1">Role</label>
+        {% include "partials/_dropdown.html" with name="role" id="role" choices=roles|prepend_empty:"All" selected=role_filter|default:"" placeholder="All" %}
+      </div>
+      <!-- Active -->
+      <div class="min-w-[120px]">
+        <label for="is_active" class="block text-xs font-medium text-gray-500 mb-1">Status</label>
+        {% include "partials/_dropdown.html" with name="is_active" id="is_active" choices="true:Active|false:Inactive"|csv_choices|prepend_empty:"All" selected=active_filter|default:"" placeholder="All" %}
+      </div>
+      <!-- Submit -->
+      <div>
+        <button type="submit"
+          class="px-4 py-2 rounded-lg text-sm font-medium text-white
+                 bg-gradient-to-r from-violet-600 to-blue-500
+                 hover:from-violet-500 hover:to-blue-400
+                 active:scale-[0.98] transition-all">
+          Filter
+        </button>
+        <a href="{% url 'staff_user_list' %}"
+          class="ml-2 px-3 py-2 rounded-lg text-sm text-gray-400 hover:text-gray-200 transition-colors">
+          Clear
+        </a>
+      </div>
+    </div>
+  </form>
+
+  {% if users %}
+  <!-- Table -->
+  <div class="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 overflow-hidden">
+    <table class="w-full" aria-label="All users">
+      <thead>
+        <tr class="border-b border-white/10">
+          <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
+          <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
+          <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">Role</th>
+          <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">Organization</th>
+          <th class="text-center px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">Org Admin</th>
+          <th class="text-center px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">Active</th>
+          <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">Created</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-white/5">
+        {% for u in users %}
+        <tr class="hover:bg-white/[0.02] transition-colors">
+          <td class="px-6 py-4 text-sm">
+            <a href="{% url 'staff_user_edit' user_id=u.id %}"
+              class="text-gray-200 hover:text-white transition-colors underline decoration-gray-600 hover:decoration-violet-400">
+              {{ u.full_name }}
+            </a>
+          </td>
+          <td class="px-6 py-4 text-sm text-gray-400 font-mono">{{ u.email }}</td>
+          <td class="px-6 py-4 text-sm text-gray-400">{{ u.role }}</td>
+          <td class="px-6 py-4 text-sm text-gray-400">{{ u.organization_name|default:"--" }}</td>
+          <td class="px-6 py-4 text-sm text-center">
+            {% if u.is_org_admin %}
+            <span class="text-emerald-400">Yes</span>
+            {% else %}
+            <span class="text-gray-600">--</span>
+            {% endif %}
+          </td>
+          <td class="px-6 py-4 text-sm text-center">
+            {% if u.is_active %}
+            <span class="text-emerald-400">Yes</span>
+            {% else %}
+            <span class="text-red-400">No</span>
+            {% endif %}
+          </td>
+          <td class="px-6 py-4 text-sm text-gray-500">{{ u.created_at|date:"d M Y" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  {% include "partials/_pagination.html" %}
+  {% else %}
+  <!-- Empty state -->
+  <div class="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 p-12 text-center">
+    {% if search or org_filter or role_filter or active_filter %}
+    <p class="text-gray-400">No users match the current filters.</p>
+    {% else %}
+    <p class="text-gray-400">No users found.</p>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

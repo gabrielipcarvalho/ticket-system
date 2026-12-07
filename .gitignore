@@ -1,0 +1,50 @@
+# Python
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+.venv/
+venv/
+
+# Environment variables — never commit real values
+.env
+.env.*
+*.env
+!.env.example
+
+# Django
+db.sqlite3
+*.log
+local_settings.py
+/media/
+/media-dev/
+/staticfiles/
+/static/
+/logs/
+
+# Node / Vite
+node_modules/
+
+# Testing
+.coverage
+htmlcov/
+.pytest_cache/
+
+# Deployment
+*.pid
+*.sock
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+._*
+
+# Temp
+*.bak
+*.orig
+*.tmp

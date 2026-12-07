@@ -1,0 +1,64 @@
+{% extends "layouts/portal_shell.html" %}
+{% load ticket_tags dropdown_tags %}
+
+{% block title %}Custom Fields — {{ brand.site_name }}{% endblock %}
+
+{% block content %}
+<div class="flex items-center justify-between mb-8">
+  <h1 class="text-2xl font-semibold text-white">Custom Fields</h1>
+  <a href="{% url 'kanban_board' %}" class="px-3 py-1.5 text-sm font-medium rounded-lg text-gray-400 hover:text-white hover:bg-white/5 transition-all border border-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500">Back to Board</a>
+</div>
+
+<div class="grid gap-8 lg:grid-cols-2">
+  <div>
+    <h2 class="text-lg font-medium text-gray-200 mb-4">Create Field</h2>
+    <form method="post" action="{% url 'custom_field_management' %}" class="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 p-6 space-y-4">
+      {% csrf_token %}
+      <div>
+        <label for="cf-name" class="block text-sm font-medium text-gray-400 mb-1">Name</label>
+        <input type="text" id="cf-name" name="name" required maxlength="100" class="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-2 text-sm text-gray-200 placeholder-gray-500 focus-visible:outline-none focus-visible:border-violet-500/50 focus-visible:shadow-[0_0_20px_rgba(124,58,237,0.15)] focus-visible:bg-white/[0.08]" placeholder="e.g. Region, Priority Score">
+      </div>
+      <div>
+        <label for="cf-type" class="block text-sm font-medium text-gray-400 mb-1">Type</label>
+        {% include "partials/_dropdown.html" with name="field_type" id="cf-type" choices=field_type_choices selected="text" %}
+      </div>
+      <div>
+        <label for="cf-options" class="block text-sm font-medium text-gray-400 mb-1">Options (comma-separated, for dropdown type)</label>
+        <input type="text" id="cf-options" name="options" class="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-2 text-sm text-gray-200 placeholder-gray-500 focus-visible:outline-none focus-visible:border-violet-500/50 focus-visible:bg-white/[0.08]" placeholder="Option A, Option B, Option C">
+      </div>
+      <div class="flex gap-4">
+        <label class="flex items-center gap-2 text-sm text-gray-400"><input type="checkbox" name="show_on_card" class="rounded border-white/20 bg-white/5 text-violet-500 focus-visible:ring-violet-500"> Show on card</label>
+        <label class="flex items-center gap-2 text-sm text-gray-400"><input type="checkbox" name="is_filterable" class="rounded border-white/20 bg-white/5 text-violet-500 focus-visible:ring-violet-500"> Filterable</label>
+      </div>
+      <div>
+        <label for="cf-org" class="block text-sm font-medium text-gray-400 mb-1">Scope</label>
+        {% include "partials/_dropdown.html" with name="organization_id" id="cf-org" choices=organizations|to_choices:"id,name"|prepend_empty:"Global" selected="" placeholder="Global" %}
+      </div>
+      <button type="submit" class="px-4 py-2 text-sm font-medium rounded-lg text-white bg-gradient-to-r from-violet-600 to-blue-500 hover:shadow-[0_0_30px_rgba(124,58,237,0.4)] transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500">Create Field</button>
+    </form>
+  </div>
+
+  <div>
+    <h2 class="text-lg font-medium text-gray-200 mb-4">Existing Fields ({{ fields|length }})</h2>
+    {% if fields %}
+    <div class="space-y-2">
+      {% for f in fields %}
+      <div class="flex items-center justify-between bg-white/5 backdrop-blur-xl rounded-xl border border-white/10 p-3">
+        <div>
+          <span class="text-sm font-medium text-gray-200">{{ f.name }}</span>
+          <span class="ml-2 text-xs text-gray-500 bg-white/5 px-1.5 py-0.5 rounded">{{ f.field_type }}</span>
+          {% if f.show_on_card %}<span class="ml-1 text-xs text-violet-400">card</span>{% endif %}
+          {% if f.is_filterable %}<span class="ml-1 text-xs text-blue-400">filter</span>{% endif %}
+        </div>
+        <div class="flex items-center gap-2">
+          {% if f.organization_id %}<span class="text-xs text-gray-500">Org-scoped</span>{% else %}<span class="text-xs text-violet-400">Global</span>{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-sm text-gray-500">No custom fields created yet.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "emails/_base_email.txt" %}
+{% block content %}New Comment
+-----------
+
+{{ payload.comment_author_name }} commented on {{ payload.ticket_reference }}.
+
+Reference: {{ payload.ticket_reference }}
+Title: {{ payload.ticket_title }}
+{% if payload.comment_body_preview %}
+---
+{{ payload.comment_body_preview }}
+---
+{% endif %}{% endblock %}

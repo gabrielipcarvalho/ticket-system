@@ -1,0 +1,28 @@
+{% extends "emails/_base_email.html" %}
+{% block preheader %}New ticket {{ payload.ticket_reference }} is awaiting triage.{% endblock %}
+{% block content %}
+<h2 style="margin:0 0 16px; font-size:16px; font-weight:600; color:#ffffff;">New Ticket — Needs Triage</h2>
+<p style="margin:0 0 12px; font-size:14px; color:#9ca3af;">
+  A new ticket has just been submitted and is waiting to be triaged.
+</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
+<tr>
+<td style="padding:8px 0;">
+<span style="font-size:12px; color:#6b7280; text-transform:uppercase;">Reference</span><br>
+<span style="font-size:14px; color:#a78bfa; font-family:'Courier New', monospace;">{{ payload.ticket_reference }}</span>
+</td>
+</tr>
+<tr>
+<td style="padding:8px 0;">
+<span style="font-size:12px; color:#6b7280; text-transform:uppercase;">Title</span><br>
+<span style="font-size:14px; color:#ffffff;">{{ payload.ticket_title }}</span>
+</td>
+</tr>
+<tr>
+<td style="padding:8px 0;">
+<span style="font-size:12px; color:#6b7280; text-transform:uppercase;">Requester</span><br>
+<span style="font-size:14px; color:#ffffff;">{{ payload.requester_name }}{% if payload.organization_name %} — {{ payload.organization_name }}{% endif %}</span>
+</td>
+</tr>
+</table>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "emails/_base_email.txt" %}
+{% block content %}Ticket Resolved
+----------------
+
+Your ticket has been resolved. If the issue persists, add a comment on the ticket page and our team will take another look.
+
+Reference: {{ payload.ticket_reference }}
+Title: {{ payload.ticket_title }}
+{% endblock %}

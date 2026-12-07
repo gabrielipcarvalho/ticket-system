@@ -1,0 +1,39 @@
+{# Hide resolved / cancelled checkboxes — persisted per user via AJAX #}
+<div class="flex items-center gap-4 text-sm text-gray-400" x-data="{
+  hideResolved: {{ hide_resolved|yesno:'true,false' }},
+  hideCancelled: {{ hide_cancelled|yesno:'true,false' }},
+  getCsrf() {
+    const m = document.cookie.match(/csrftoken=([^;]+)/);
+    return m ? m[1] : '';
+  },
+  async toggle(field) {
+    const res = await fetch('{% url "toggle_hide_status" %}', {
+      method: 'POST',
+      headers: {
+        'X-CSRFToken': this.getCsrf(),
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: 'field=' + field,
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (field === 'hide_resolved') this.hideResolved = data.value;
+      else this.hideCancelled = data.value;
+      window.location.reload();
+    }
+  }
+}">
+  <span class="text-gray-500 text-xs font-medium">Hide:</span>
+  <label class="flex items-center gap-1.5 cursor-pointer select-none group">
+    <input type="checkbox" :checked="hideResolved" @change="toggle('hide_resolved')"
+           class="w-3.5 h-3.5 rounded border-white/20 bg-white/5 text-violet-500
+                  focus:ring-violet-500/30 focus:ring-offset-0 cursor-pointer">
+    <span class="text-xs group-hover:text-gray-300 transition-colors">Resolved</span>
+  </label>
+  <label class="flex items-center gap-1.5 cursor-pointer select-none group">
+    <input type="checkbox" :checked="hideCancelled" @change="toggle('hide_cancelled')"
+           class="w-3.5 h-3.5 rounded border-white/20 bg-white/5 text-violet-500
+                  focus:ring-violet-500/30 focus:ring-offset-0 cursor-pointer">
+    <span class="text-xs group-hover:text-gray-300 transition-colors">Cancelled</span>
+  </label>
+</div>

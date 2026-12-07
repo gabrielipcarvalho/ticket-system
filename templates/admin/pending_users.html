@@ -1,0 +1,68 @@
+{% extends "layouts/portal_shell.html" %}
+
+{% block content %}
+<div class="space-y-6">
+  <!-- Header -->
+  <div class="flex items-center justify-between">
+    <div>
+      <h1 class="text-2xl font-bold text-white">Pending Users</h1>
+      <p class="text-sm text-gray-400 mt-1">Users awaiting approval to access the portal.</p>
+    </div>
+  </div>
+
+  {% if pending_users %}
+  <!-- Table -->
+  <div class="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 overflow-hidden">
+    <table class="w-full" aria-label="Pending users">
+      <thead>
+        <tr class="border-b border-white/10">
+          <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
+          <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
+          <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">Organization</th>
+          <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">Signup Date</th>
+          <th class="text-right px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-white/5">
+        {% for u in pending_users %}
+        <tr class="hover:bg-white/[0.02] transition-colors">
+          <td class="px-6 py-4 text-sm text-gray-200">{{ u.full_name }}</td>
+          <td class="px-6 py-4 text-sm text-gray-400 font-mono">{{ u.email }}</td>
+          <td class="px-6 py-4 text-sm text-gray-400">{{ u.organization_name|default:"None" }}</td>
+          <td class="px-6 py-4 text-sm text-gray-500">{{ u.created_at|date:"d M Y, H:i" }}</td>
+          <td class="px-6 py-4 text-right">
+            <div class="flex items-center justify-end gap-2">
+              <form method="post" action="{% url 'approve_user' user_id=u.id %}">
+                {% csrf_token %}
+                <button type="submit"
+                  class="px-3 py-1.5 rounded-lg text-xs font-medium text-white bg-emerald-600
+                         hover:bg-emerald-500 transition-colors
+                         focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400">
+                  Approve
+                </button>
+              </form>
+              <form method="post" action="{% url 'reject_user' user_id=u.id %}"
+                    onsubmit="return confirm('Are you sure you want to reject this user? This cannot be undone.')">
+                {% csrf_token %}
+                <button type="submit"
+                  class="px-3 py-1.5 rounded-lg text-xs font-medium text-white bg-red-600/80
+                         hover:bg-red-500 transition-colors
+                         focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-400">
+                  Reject
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <!-- Empty state -->
+  <div class="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 p-12 text-center">
+    <p class="text-gray-400">No pending users.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

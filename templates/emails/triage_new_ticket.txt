@@ -1,0 +1,10 @@
+{% extends "emails/_base_email.txt" %}
+{% block content %}New Ticket — Needs Triage
+-------------------------
+
+A new ticket has just been submitted and is waiting to be triaged.
+
+Reference: {{ payload.ticket_reference }}
+Title: {{ payload.ticket_title }}
+Requester: {{ payload.requester_name }}{% if payload.organization_name %} ({{ payload.organization_name }}){% endif %}
+{% endblock %}

@@ -1,0 +1,110 @@
+{% load dropdown_tags %}
+{% comment %}
+templates/partials/_dropdown.html — reusable Alpine.js custom listbox.
+Replaces native <select> for consistent dark-theme rendering on Windows.
+Hidden <input> preserves server-side form-parsing identical to <select>.
+
+Args:
+  name (req)        : hidden input's name attribute (template-author static).
+  id (req)          : DOM id of the trigger button (template-author static).
+  choices (req|opt) : iterable of (value, label) or (value, label, disabled) tuples.
+                      Required if `choices_expr` not provided. Wrap with |js_choices.
+  choices_expr (opt): when set, `choices` is interpreted as an Alpine JS expression
+                      (e.g. "subcategories.map(s => [s.key, s.label])") evaluated in
+                      lexical scope. Reactive via x-effect.
+  selected (req)    : currently-selected value (string). Rendered with |escapejs.
+  placeholder (opt) : default "Select..."
+  width_class (opt) : Tailwind width class for the trigger (template-author static).
+  on_change (opt)   : inline JS run after selection. `this` is the Alpine component;
+                      `this.$el` is the wrapper div.
+                      CONSTRAINTS:
+                        - MUST NOT contain curly braces (would terminate the wrapping IIFE).
+                        - MUST be template-author static; never interpolate request data.
+  x_model (opt)     : Alpine expression (e.g. "category") that the dropdown's selected
+                      value should bidirectionally sync with in the parent scope.
+                      Same constraints as on_change.
+
+  ALL of `name`, `id`, `width_class`, `x_model`, `on_change`, `choices_expr` are rendered
+  as JS or attribute content and MUST be template-author static. NEVER pass request data,
+  querystring values, or anything user-controlled into these parameters — they are XSS
+  sinks. Only `choices` (via |js_choices) and `selected` (via |escapejs) are escaped.
+
+  When `x_model` is set, the parent scope's value is authoritative on initial render
+  (an inline assignment inside x-init syncs inner `selected` from the parent before any
+  watchers register). Pass `selected="<parent's initial value>"` so the dropdown displays
+  the same value during static / pre-Alpine render.
+
+  Bidirectional sync is implemented via two `$watch` calls inside x-init (NOT two
+  `x-effect` attributes — duplicate attributes on the same element are silently
+  discarded by the HTML5 parser, which once silently broke the Category dropdown by
+  stripping the inner→parent sync and leaving only the revert effect; see TK-345230530).
+
+  NOTE — this comment uses the multi-line block-tag form (NOT the single-line short form),
+  because Django's short-form comment is one-line only and leaks rendered HTML when used
+  for multi-line text (production hotfix 2026-05-01).
+{% endcomment %}
+{% with placeholder=placeholder|default:"Select..." width_class=width_class|default:"w-full" %}
+<div x-data='dropdown({
+        choices: {% if choices_expr %}{{ choices_expr|force_escape }}{% else %}{{ choices|js_choices }}{% endif %},
+        selected: "{{ selected|escapejs }}",
+        placeholder: "{{ placeholder|escapejs }}",
+        onChangeFn: function(){ {{ on_change|force_escape }} },
+     })'
+     x-init="{% if x_model %}if (selected !== {{ x_model|force_escape }}) selected = {{ x_model|force_escape }}; $watch('selected', v => { if ({{ x_model|force_escape }} !== v) {{ x_model|force_escape }} = v; }); $watch('{{ x_model|force_escape }}', v => { if (selected !== v) selected = v; }); {% endif %}$nextTick(() => init())"
+     {% if choices_expr %}x-effect="choices = {{ choices_expr|force_escape }}"{% endif %}
+     class="relative {{ width_class }}">
+  <input type="hidden" name="{{ name }}" :value="selected">
+  <button type="button"
+          id="{{ id }}"
+          x-ref="trigger"
+          @click="open = !open"
+          @keydown.down.prevent="openAndFocus(0)"
+          @keydown.enter.prevent="open = !open"
+          @keydown.escape.prevent="open = false"
+          aria-haspopup="listbox"
+          :aria-expanded="open"
+          :aria-activedescendant="open ? '{{ id }}-opt-' + focusIdx : null"
+          class="w-full flex items-center justify-between px-3 py-1.5 rounded-lg
+                 text-sm text-gray-300 bg-white/5 border border-white/10
+                 hover:bg-white/[0.08]
+                 focus-visible:outline-none focus-visible:border-violet-500/50
+                 focus-visible:shadow-[0_0_20px_rgba(124,58,237,0.15)]
+                 focus-visible:bg-white/[0.08] transition-all">
+    <span x-text="displayLabel()" class="truncate"></span>
+    <svg class="w-4 h-4 ml-2 flex-shrink-0 text-gray-500"
+         :class="open ? 'rotate-180' : ''"
+         viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+      <path fill-rule="evenodd"
+            d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
+            clip-rule="evenodd"/>
+    </svg>
+  </button>
+  <ul x-show="open" x-cloak
+      @click.outside="open = false"
+      @keydown.up.prevent="moveFocus(-1)"
+      @keydown.down.prevent="moveFocus(1)"
+      @keydown.enter.prevent="selectFocused()"
+      @keydown.escape.prevent="open = false; $refs.trigger.focus()"
+      role="listbox"
+      tabindex="-1"
+      x-ref="listbox"
+      class="dropdown-panel absolute z-50 mt-1 w-full max-h-64 overflow-auto
+             rounded-lg bg-[#0f0f1a] border border-white/10 shadow-xl py-1">
+    <template x-for="(opt, idx) in choices" :key="opt[0] + '-' + idx">
+      <li :id="'{{ id }}-opt-' + idx"
+          role="option"
+          :aria-selected="opt[0] === selected"
+          :aria-disabled="opt[2] === true"
+          @click="opt[2] !== true && selectByIndex(idx)"
+          @mouseenter="!opt[2] && (focusIdx = idx)"
+          :class="[
+            'px-3 py-1.5 text-sm cursor-pointer truncate',
+            opt[2] === true ? 'text-gray-600 cursor-not-allowed' :
+              (focusIdx === idx ? 'bg-violet-500/20 text-white' : 'text-gray-300 hover:bg-white/5')
+          ]">
+        <span x-text="opt[1]"></span>
+      </li>
+    </template>
+  </ul>
+</div>
+{% endwith %}

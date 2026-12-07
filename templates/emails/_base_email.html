@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ brand.site_name }}</title>
+</head>
+<body style="margin:0; padding:0; background-color:#0a0a0f; font-family:Arial, Helvetica, sans-serif;">
+<div style="display:none;font-size:1px;color:#0a0a0f;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;">
+  {% block preheader %}{% endblock %}
+</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#0a0a0f;">
+<tr>
+<td align="center" style="padding:24px 16px;">
+
+<!-- Main container -->
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="max-width:600px; width:100%; background-color:#1a1a2e; border:1px solid #2a2a4a; border-radius:12px;">
+
+<!-- Header -->
+<tr>
+<td style="padding:24px 32px 16px; border-bottom:1px solid #2a2a4a;">
+<h1 style="margin:0; font-size:18px; font-weight:600; color:#ffffff;">{{ brand.site_name }}</h1>
+</td>
+</tr>
+
+<!-- Content -->
+<tr>
+<td style="padding:24px 32px;">
+{% block content %}{% endblock %}
+</td>
+</tr>
+
+<!-- Ticket link button -->
+<tr>
+<td style="padding:0 32px 24px;" align="center">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0">
+<tr>
+<td style="border-radius:8px; background-color:#7c3aed;">
+{% block cta_button %}
+<a href="{{ payload.ticket_url }}" target="_blank"
+   style="display:inline-block; padding:12px 24px; font-size:14px; font-weight:600; color:#ffffff; text-decoration:none;">
+  View Ticket
+</a>
+{% endblock %}
+</td>
+</tr>
+</table>
+</td>
+</tr>
+
+<!-- Footer -->
+<tr>
+<td style="padding:16px 32px 24px; border-top:1px solid #2a2a4a;">
+<p style="margin:0 0 8px; font-size:12px; color:#6b7280;">
+  This is an automated notification from {{ brand.site_name }}. Please do not reply to this email.
+</p>
+{% if recipient.unsubscribe_url %}
+<p style="margin:0; font-size:12px; color:#6b7280;">
+  <a href="{{ recipient.unsubscribe_url }}" style="color:#7c3aed; text-decoration:underline;">Unsubscribe</a> from notifications for this ticket.
+</p>
+{% endif %}
+</td>
+</tr>
+
+</table>
+<!-- End main container -->
+
+</td>
+</tr>
+</table>
+</body>
+</html>

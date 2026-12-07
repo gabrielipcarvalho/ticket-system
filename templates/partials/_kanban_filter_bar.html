@@ -1,0 +1,50 @@
+{% load ticket_tags dropdown_tags %}
+<div class="flex gap-3">
+  <div class="flex-1">
+    <label for="board-search" class="sr-only">Search tickets</label>
+    <input type="search" id="board-search" name="q" value="{{ search_query }}" placeholder="Search tickets..." class="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-2 text-sm text-gray-200 placeholder-gray-500 focus-visible:outline-none focus-visible:border-violet-500/50 focus-visible:shadow-[0_0_20px_rgba(124,58,237,0.15)] focus-visible:bg-white/[0.08]">
+  </div>
+  <button type="submit" class="px-4 py-2 text-sm font-medium rounded-lg bg-violet-600/20 text-violet-300 border border-violet-500/30 hover:bg-violet-600/30 transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500">Search</button>
+</div>
+<div class="flex flex-wrap gap-3 items-center">
+  {% if column_mode != "status" %}
+  <div>
+    <label for="filter-status" class="sr-only">Filter by status</label>
+    {% include "partials/_dropdown.html" with name="status" id="filter-status" choices=status_choices|prepend_empty:"All Statuses" selected=status_filter|default:"" width_class="w-auto min-w-[10rem]" on_change="this.$el.closest('form').submit()" %}
+  </div>
+  {% endif %}
+  {% if column_mode != "urgency" %}
+  <div>
+    <label for="filter-urgency" class="sr-only">Filter by urgency</label>
+    {% include "partials/_dropdown.html" with name="urgency" id="filter-urgency" choices=urgency_choices|prepend_empty:"All Urgencies" selected=urgency_filter|default:"" width_class="w-auto min-w-[10rem]" on_change="this.$el.closest('form').submit()" %}
+  </div>
+  {% endif %}
+  <div>
+    <label for="filter-pathway" class="sr-only">Filter by type</label>
+    {% include "partials/_dropdown.html" with name="pathway" id="filter-pathway" choices=pathway_choices|prepend_empty:"All Types" selected=pathway_filter|default:"" width_class="w-auto min-w-[10rem]" on_change="this.$el.closest('form').submit()" %}
+  </div>
+  {% if is_board_view and column_mode != "org" %}
+  <div>
+    <label for="filter-org" class="sr-only">Filter by organisation</label>
+    {% include "partials/_dropdown.html" with name="org" id="filter-org" choices=organizations|to_choices:"id,name"|prepend_empty:"All Organisations" selected=org_filter|default:"" width_class="w-auto min-w-[12rem]" on_change="this.$el.closest('form').submit()" %}
+  </div>
+  {% endif %}
+  {% if is_board_view %}
+  <div>
+    <label for="filter-assignee" class="sr-only">Filter by assignee</label>
+    {% include "partials/_dropdown.html" with name="assignee" id="filter-assignee" choices=staff_users|to_choices:"id,full_name"|prepend_empty:"All Assignees" selected=assignee_filter|default:"" width_class="w-auto min-w-[12rem]" on_change="this.$el.closest('form').submit()" %}
+  </div>
+  {% endif %}
+  {% if is_board_view and all_labels %}
+  <div>
+    <label for="filter-label" class="sr-only">Filter by label</label>
+    {% include "partials/_dropdown.html" with name="label" id="filter-label" choices=all_labels|to_choices:"id,name"|prepend_empty:"All Labels" selected=label_filter_ids.0|default:"" width_class="w-auto min-w-[10rem]" on_change="this.$el.closest('form').submit()" %}
+  </div>
+  {% endif %}
+  {% if search_query or status_filter or urgency_filter or pathway_filter or org_filter or assignee_filter or label_filter_ids %}
+  <a href="{% url form_action %}" class="text-sm text-violet-400 hover:text-violet-300 transition-colors">Clear filters</a>
+  {% endif %}
+  <div class="ml-auto">
+    {% include "partials/_hide_status_toggles.html" %}
+  </div>
+</div>

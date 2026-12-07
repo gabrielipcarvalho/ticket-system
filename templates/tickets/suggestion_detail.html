@@ -1,0 +1,269 @@
+{% extends "layouts/portal_shell.html" %}
+{% load static ticket_tags dropdown_tags %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+
+  {% if suggestion.is_deleted and is_staff_role %}
+  <div role="status" aria-live="polite"
+       class="mb-4 px-4 py-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-sm text-amber-300">
+    This suggestion is soft-deleted. Only staff can see it.
+  </div>
+  {% endif %}
+
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-6">
+    <div class="flex-1 min-w-0">
+      <div class="flex items-center gap-3 text-xs text-gray-500 mb-2">
+        <span class="font-mono text-violet-400">SG-{{ suggestion.reference_number }}</span>
+        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium {{ suggestion.status|suggestion_status_class }}">
+          {{ suggestion.status|suggestion_status_label }}
+        </span>
+      </div>
+      <h1 class="text-2xl font-bold text-white">{{ suggestion.title }}</h1>
+      <div class="flex items-center gap-3 text-xs text-gray-500 mt-2">
+        {% if is_staff_role and suggestion.author_name %}
+        <span>Posted by <span class="text-gray-400">{{ suggestion.author_name }}</span></span>
+        {% if suggestion.author_organization_name %}
+        <span class="text-gray-600">·</span>
+        <span>{{ suggestion.author_organization_name }}</span>
+        {% endif %}
+        <span class="text-gray-600">·</span>
+        {% endif %}
+        <time datetime="{{ suggestion.created_at|date:'c' }}">{{ suggestion.created_at|date:"M j, Y" }}</time>
+      </div>
+    </div>
+
+    <!-- Action buttons (right side) -->
+    <div class="flex items-center gap-2 flex-shrink-0">
+      {% if suggestion.can_edit %}
+      <a href="{% url 'suggestion_edit' ref=suggestion.reference_number %}"
+         class="px-3 py-1.5 rounded-xl text-xs text-gray-300 bg-white/5 hover:bg-white/10 transition-all">
+        Edit
+      </a>
+      {% endif %}
+      {% if suggestion.can_delete %}
+      <form method="POST" action="{% url 'suggestion_delete' ref=suggestion.reference_number %}"
+            onsubmit="return confirm('Soft-delete this suggestion?');" class="inline">
+        {% csrf_token %}
+        <button type="submit"
+                class="px-3 py-1.5 rounded-xl text-xs text-red-400 bg-red-500/10 hover:bg-red-500/20 transition-all">
+          Delete
+        </button>
+      </form>
+      {% endif %}
+      {% if suggestion.can_transition %}
+      <form method="POST" action="{% url 'suggestion_transition' ref=suggestion.reference_number %}" class="inline-flex items-center gap-1">
+        {% csrf_token %}
+        <label for="id_new_status" class="sr-only">New status</label>
+        {% include "partials/_dropdown.html" with name="new_status" id="id_new_status" choices="open:Open|planning:Planning|in_progress:In Progress|shipped:Shipped|declined:Declined"|csv_choices|prepend_empty:"Transition to..." selected="" placeholder="Transition to..." width_class="w-auto min-w-[10rem]" %}
+        <button type="submit"
+                class="px-3 py-1.5 rounded-xl text-xs text-violet-300 bg-violet-500/10 hover:bg-violet-500/20 transition-all">
+          Go
+        </button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Vote control -->
+  <div class="mb-6">
+    <form method="POST" action="{% url 'suggestion_vote_toggle' ref=suggestion.reference_number %}" class="inline">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{% url 'suggestion_detail' ref=suggestion.reference_number %}">
+      <button type="submit"
+              {% if suggestion.status != 'open' %}disabled aria-disabled="true" title="Voting only allowed on open suggestions"{% endif %}
+              class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all
+                     {% if suggestion.viewer_has_voted %}bg-violet-500/20 border border-violet-500/40 text-violet-300{% else %}bg-white/5 border border-white/10 text-gray-300 hover:bg-white/10{% endif %}
+                     {% if suggestion.status != 'open' %}opacity-50 cursor-not-allowed{% endif %}">
+        <svg class="w-4 h-4 {% if suggestion.viewer_has_voted %}text-violet-400{% else %}text-gray-400{% endif %}"
+             fill="{% if suggestion.viewer_has_voted %}currentColor{% else %}none{% endif %}"
+             stroke="currentColor" stroke-width="2" viewBox="0 0 20 20" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round"
+                d="M2 10.5a1.5 1.5 0 113 0v6a1.5 1.5 0 01-3 0v-6zM6 10.333v5.834a2 2 0 001.106 1.79l.05.025A4 4 0 008.943 18h5.416a2 2 0 001.962-1.608l1.2-6A2 2 0 0015.56 8H12V4a2 2 0 00-2-2 1 1 0 00-1 1v.667a4 4 0 01-.8 2.4L6.8 7.933a4 4 0 00-.8 2.4z" />
+        </svg>
+        <span>{{ suggestion.vote_count }} {% if suggestion.vote_count == 1 %}vote{% else %}votes{% endif %}</span>
+      </button>
+    </form>
+  </div>
+
+  <!-- Body -->
+  <div class="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 p-6 mb-6">
+    <div class="prose prose-invert prose-sm max-w-none text-gray-200">
+      {{ suggestion.body_rendered|safe }}
+    </div>
+  </div>
+
+  <!-- Attachments -->
+  {% if attachments %}
+  <div class="mb-6">
+    <h2 class="text-sm font-medium text-gray-300 mb-2">Attachments</h2>
+    <ul class="space-y-1">
+      {% for a in attachments %}
+      <li>
+        <a href="{% url 'suggestion_attachment_download' ref=suggestion.reference_number attachment_id=a.id %}"
+           class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-violet-300 bg-white/5 hover:bg-white/10 transition-all">
+          <span>{{ a.filename }}</span>
+          <span class="text-gray-600">·</span>
+          <span class="text-gray-500">{{ a.size_bytes|filesizeformat }}</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  <!-- Comments timeline + composer (Phase 4) -->
+  <div id="comments" class="mb-6">
+    <h2 class="text-lg font-semibold text-white mb-4">
+      Comments {% if comments %}<span class="text-sm text-gray-500">({{ comments|length }})</span>{% endif %}
+    </h2>
+
+    {% if comments %}
+    <div class="space-y-4 mb-6">
+      {% for c, atts in comments_with_attachments %}
+      <div x-data="{ editing: false }"
+           class="flex {% if c.timeline_side == 'left' %}justify-start{% else %}justify-end{% endif %}">
+        <div class="max-w-2xl w-full rounded-2xl border p-4
+                    {% if c.timeline_side == 'left' %}bg-violet-500/5 border-violet-500/20{% else %}bg-white/5 border-white/10{% endif %}">
+          <div class="flex items-center gap-2 text-xs text-gray-400 mb-2">
+            <span class="font-medium {% if c.timeline_side == 'left' %}text-violet-300{% else %}text-gray-300{% endif %}">
+              {{ c.author_name|default:"Anonymous" }}
+            </span>
+            {% if c.author_organization_name %}
+            <span class="text-gray-600">·</span>
+            <span>{{ c.author_organization_name }}</span>
+            {% endif %}
+            <span class="text-gray-600">·</span>
+            <time datetime="{{ c.created_at|date:'c' }}">{{ c.created_at|date:"M j, g:i a" }}</time>
+            {% if c.is_edited %}
+            <span class="text-gray-600">·</span>
+            <span class="text-gray-500">edited</span>
+            {% endif %}
+          </div>
+
+          <div x-show="!editing">
+            {% if c.is_deleted %}
+            <p class="text-xs italic text-gray-500">[This comment has been removed]</p>
+            {% else %}
+            <div class="prose prose-invert prose-sm max-w-none text-gray-200">
+              {{ c.body_rendered|safe }}
+            </div>
+            {% endif %}
+
+            {% if atts %}
+            {% if is_staff_role or not c.is_deleted %}
+            <ul class="mt-3 space-y-1">
+              {% for a in atts %}
+              <li>
+                <a href="{% url 'suggestion_comment_attachment_download' ref=suggestion.reference_number comment_id=c.id attachment_id=a.id %}"
+                   class="inline-flex items-center gap-2 px-2 py-1 rounded-lg text-xs text-violet-300 bg-white/5 hover:bg-white/10">
+                  <span>{{ a.filename }}</span>
+                  <span class="text-gray-600">·</span>
+                  <span class="text-gray-500">{{ a.size_bytes|filesizeformat }}</span>
+                </a>
+              </li>
+              {% endfor %}
+            </ul>
+            {% endif %}
+            {% endif %}
+
+            {% if not c.is_deleted %}
+            {% if is_staff_role or c.author_id == current_user_id %}
+            <div class="flex items-center gap-3 mt-3 text-xs">
+              <button type="button" @click="editing = true"
+                      class="text-gray-500 hover:text-violet-300 transition-all">
+                Edit
+              </button>
+              <form method="POST" action="{% url 'suggestion_comment_delete' ref=suggestion.reference_number comment_id=c.id %}"
+                    onsubmit="return confirm('Delete this comment?');" class="inline">
+                {% csrf_token %}
+                <button type="submit" class="text-gray-500 hover:text-red-400 transition-all">
+                  Delete
+                </button>
+              </form>
+            </div>
+            {% endif %}
+            {% endif %}
+          </div>
+
+          {% if not c.is_deleted %}
+          {% if is_staff_role or c.author_id == current_user_id %}
+          <form x-show="editing" x-cloak method="POST"
+                action="{% url 'suggestion_comment_edit' ref=suggestion.reference_number comment_id=c.id %}"
+                class="space-y-2">
+            {% csrf_token %}
+            <label for="id_edit_body_{{ c.id }}" class="sr-only">Edit comment</label>
+            <textarea id="id_edit_body_{{ c.id }}" name="body" rows="3" maxlength="50000" required
+                      class="w-full px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-sm text-gray-200
+                             focus-visible:border-violet-500/50 focus-visible:outline-none">{{ c.body }}</textarea>
+            <div class="flex items-center gap-2">
+              <button type="submit" class="px-3 py-1.5 rounded-xl text-xs text-white bg-violet-500/30 hover:bg-violet-500/40">
+                Save
+              </button>
+              <button type="button" @click="editing = false"
+                      class="px-3 py-1.5 rounded-xl text-xs text-gray-400 hover:text-white">
+                Cancel
+              </button>
+            </div>
+          </form>
+          {% endif %}
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-sm text-gray-500 mb-6">No comments yet.</p>
+    {% endif %}
+
+    {% if can_comment %}
+    <form method="POST" action="{% url 'suggestion_comment_post' ref=suggestion.reference_number %}"
+          enctype="multipart/form-data"
+          class="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 p-4 space-y-3">
+      {% csrf_token %}
+      <label for="id_comment_body" class="sr-only">Add a comment</label>
+      <textarea id="id_comment_body" name="body" rows="3" maxlength="50000" required
+                placeholder="Add a comment..."
+                class="w-full px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-sm text-gray-200
+                       placeholder:text-gray-600
+                       focus-visible:border-violet-500/50
+                       focus-visible:shadow-[0_0_20px_rgba(124,58,237,0.15)]
+                       focus-visible:outline-none"></textarea>
+      <div class="flex items-center justify-between gap-3">
+        <input type="file" name="attachments" multiple
+               class="block text-xs text-gray-400 file:mr-3 file:py-1.5 file:px-3
+                      file:rounded-lg file:border-0 file:text-xs file:font-medium
+                      file:bg-violet-500/10 file:text-violet-400 hover:file:bg-violet-500/20">
+        <button type="submit"
+                class="px-4 py-2 rounded-xl text-sm font-medium text-white
+                       bg-gradient-to-r from-violet-600 to-blue-500
+                       hover:shadow-[0_0_30px_rgba(124,58,237,0.4)]
+                       hover:from-violet-500 hover:to-blue-400
+                       active:scale-[0.98]
+                       transition-all duration-300">
+          Post comment
+        </button>
+      </div>
+    </form>
+    {% endif %}
+  </div>
+
+  <!-- Event log (staff only) -->
+  {% if is_staff_role and events %}
+  <div class="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 p-6">
+    <h2 class="text-sm font-medium text-gray-400 mb-3">Event log</h2>
+    <ul class="space-y-1.5 text-xs text-gray-500">
+      {% for e in events %}
+      <li class="flex items-center gap-2">
+        <span class="text-gray-400">{{ e.action }}</span>
+        {% if e.actor_name %}<span class="text-gray-600">by {{ e.actor_name }}</span>{% endif %}
+        <span class="text-gray-700">·</span>
+        <time datetime="{{ e.created_at|date:'c' }}">{{ e.created_at|date:"M j, g:i a" }}</time>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

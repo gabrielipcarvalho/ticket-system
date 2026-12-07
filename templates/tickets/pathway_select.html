@@ -1,0 +1,135 @@
+{% extends "layouts/portal_shell.html" %}
+
+{% block title %}New Ticket — {{ brand.site_name }}{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto">
+  <h1 class="text-2xl font-semibold text-white mb-2">Create a new ticket</h1>
+  <p class="text-sm text-gray-400 mb-8">Select the type of request that best describes your need</p>
+
+  {% if pathways|length == 2 %}
+  {# Side-by-side layout for 2 pathways #}
+  <div class="grid gap-4 sm:grid-cols-2 max-w-2xl mx-auto">
+    {% for p in pathways %}
+    <a href="{% url 'ticket_intake' p.key %}{% if service_line %}?service_line={{ service_line }}{% endif %}"
+       class="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10
+              p-6 cursor-pointer
+              transition-all duration-300 ease-out
+              hover:-translate-y-1
+              hover:border-violet-500/30
+              hover:shadow-[0_8px_30px_rgba(124,58,237,0.15)]
+              hover:bg-white/[0.08]
+              active:translate-y-0 active:scale-[0.99]
+              group">
+      <div class="flex items-start gap-4">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500/20 to-blue-500/20
+                    flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-violet-400 group-hover:text-violet-300 transition-colors" fill="none"
+               viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="{{ p.icon }}" />
+          </svg>
+        </div>
+        <div>
+          <p class="text-sm font-medium text-gray-200 group-hover:text-white transition-colors">{{ p.label }}</p>
+          <p class="text-xs text-gray-500 mt-1">{{ p.short_desc }}</p>
+        </div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+
+  {% elif pathways|length == 3 %}
+  {# Triangle layout: first card centered on top, two below #}
+  <div class="flex flex-col items-center gap-4">
+    <div class="w-full max-w-sm">
+      {% with p=pathways.0 %}
+      <a href="{% url 'ticket_intake' p.key %}{% if service_line %}?service_line={{ service_line }}{% endif %}"
+         class="block bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10
+                p-6 cursor-pointer
+                transition-all duration-300 ease-out
+                hover:-translate-y-1
+                hover:border-violet-500/30
+                hover:shadow-[0_8px_30px_rgba(124,58,237,0.15)]
+                hover:bg-white/[0.08]
+                active:translate-y-0 active:scale-[0.99]
+                group">
+        <div class="flex items-start gap-4">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500/20 to-blue-500/20
+                      flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5 text-violet-400 group-hover:text-violet-300 transition-colors" fill="none"
+                 viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="{{ p.icon }}" />
+            </svg>
+          </div>
+          <div>
+            <p class="text-sm font-medium text-gray-200 group-hover:text-white transition-colors">{{ p.label }}</p>
+            <p class="text-xs text-gray-500 mt-1">{{ p.short_desc }}</p>
+          </div>
+        </div>
+      </a>
+      {% endwith %}
+    </div>
+    <div class="grid grid-cols-2 gap-4 w-full">
+      {% for p in pathways %}
+      {% if not forloop.first %}
+      <a href="{% url 'ticket_intake' p.key %}{% if service_line %}?service_line={{ service_line }}{% endif %}"
+         class="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10
+                p-6 cursor-pointer
+                transition-all duration-300 ease-out
+                hover:-translate-y-1
+                hover:border-violet-500/30
+                hover:shadow-[0_8px_30px_rgba(124,58,237,0.15)]
+                hover:bg-white/[0.08]
+                active:translate-y-0 active:scale-[0.99]
+                group">
+        <div class="flex items-start gap-4">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500/20 to-blue-500/20
+                      flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5 text-violet-400 group-hover:text-violet-300 transition-colors" fill="none"
+                 viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="{{ p.icon }}" />
+            </svg>
+          </div>
+          <div>
+            <p class="text-sm font-medium text-gray-200 group-hover:text-white transition-colors">{{ p.label }}</p>
+            <p class="text-xs text-gray-500 mt-1">{{ p.short_desc }}</p>
+          </div>
+        </div>
+      </a>
+      {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+  {% else %}
+  {# Standard 2-column grid for 4 pathways (service-line orgs, IT / General) #}
+  <div class="grid gap-4 sm:grid-cols-2">
+    {% for p in pathways %}
+    <a href="{% url 'ticket_intake' p.key %}{% if service_line %}?service_line={{ service_line }}{% endif %}"
+       class="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10
+              p-6 cursor-pointer
+              transition-all duration-300 ease-out
+              hover:-translate-y-1
+              hover:border-violet-500/30
+              hover:shadow-[0_8px_30px_rgba(124,58,237,0.15)]
+              hover:bg-white/[0.08]
+              active:translate-y-0 active:scale-[0.99]
+              group">
+      <div class="flex items-start gap-4">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500/20 to-blue-500/20
+                    flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-violet-400 group-hover:text-violet-300 transition-colors" fill="none"
+               viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="{{ p.icon }}" />
+          </svg>
+        </div>
+        <div>
+          <p class="text-sm font-medium text-gray-200 group-hover:text-white transition-colors">{{ p.label }}</p>
+          <p class="text-xs text-gray-500 mt-1">{{ p.short_desc }}</p>
+        </div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

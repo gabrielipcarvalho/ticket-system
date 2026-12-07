@@ -1,0 +1,10 @@
+{% extends "emails/_base_email.txt" %}
+{% block content %}Ticket Assigned
+----------------
+
+You have been assigned to ticket {{ payload.ticket_reference }}.
+
+Reference: {{ payload.ticket_reference }}
+Title: {{ payload.ticket_title }}
+Assigned To: {{ payload.assignee_name }}
+{% endblock %}

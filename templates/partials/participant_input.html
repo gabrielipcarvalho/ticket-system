@@ -1,0 +1,16 @@
+<!-- Participant emails (CC) -->
+<div>
+  <label for="id_participant_emails" class="block text-sm font-medium text-gray-300 mb-2">
+    CC others <span class="text-gray-500 font-normal">(optional)</span>
+  </label>
+  <input type="text" name="participant_emails" id="id_participant_emails"
+    value="{{ form.participant_emails.value|default:'' }}" placeholder="e.g. colleague@example.com, manager@example.com"
+    class="w-full px-4 py-3 rounded-xl text-sm text-gray-100
+                bg-white/5 border border-white/10
+                placeholder:text-gray-500
+                focus-visible:outline-none focus-visible:border-violet-500/50
+                focus-visible:shadow-[0_0_20px_rgba(124,58,237,0.15)]
+                focus-visible:bg-white/[0.08]
+                transition-all duration-300" autocomplete="off">
+  <p class="text-xs text-gray-500 mt-1.5">Comma-separated email addresses. They'll receive updates on this ticket.</p>
+</div>

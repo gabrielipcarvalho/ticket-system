@@ -1,0 +1,39 @@
+{% extends "layouts/portal_shell.html" %}
+
+{% block title %}What do you need help with? — {{ brand.site_name }}{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto">
+  <h1 class="text-2xl font-semibold text-white mb-2">What do you need help with?</h1>
+  <p class="text-sm text-gray-400 mb-8">Choose the service area for your request</p>
+
+  <div class="grid gap-4 sm:grid-cols-2">
+    {% for sl in service_lines %}
+    <a href="{% url 'ticket_new' %}?service_line={{ sl.key }}"
+       class="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10
+              p-6 cursor-pointer
+              transition-all duration-300 ease-out
+              hover:-translate-y-1
+              hover:border-violet-500/30
+              hover:shadow-[0_8px_30px_rgba(124,58,237,0.15)]
+              hover:bg-white/[0.08]
+              active:translate-y-0 active:scale-[0.99]
+              group">
+      <div class="flex items-start gap-4">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500/20 to-blue-500/20
+                    flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-violet-400 group-hover:text-violet-300 transition-colors" fill="none"
+               viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="{{ sl.icon }}" />
+          </svg>
+        </div>
+        <div>
+          <p class="text-sm font-medium text-gray-200 group-hover:text-white transition-colors">{{ sl.label }}</p>
+          <p class="text-xs text-gray-500 mt-1">{{ sl.description }}</p>
+        </div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "emails/_base_email.txt" %}
+{% block content %}Status Updated
+--------------
+
+The status of your ticket changed from {{ payload.old_status }} to {{ payload.new_status }}.
+
+Reference: {{ payload.ticket_reference }}
+Title: {{ payload.ticket_title }}
+{% endblock %}

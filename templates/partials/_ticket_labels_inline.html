@@ -1,0 +1,15 @@
+{% load ticket_tags %}
+{% comment %}
+Reusable inline ticket-labels pill row.
+
+Args:
+  labels_map    — {str(ticket_id): [LabelDetail, ...]} from the view
+  ticket_id     — UUID of the current ticket
+  wrapper_class — (optional) Tailwind classes for the outer <div>;
+                  defaults to "flex flex-wrap gap-1"
+
+Renders the first 3 labels as colored pills, then "+N" overflow indicator.
+Single-line markup so kanban refactor stays whitespace-equivalent to the
+prior inline form at _kanban_card.html.
+{% endcomment %}
+{% with card_labels=labels_map|dict_lookup:ticket_id %}{% if card_labels %}<div class="{% if wrapper_class %}{{ wrapper_class }}{% else %}flex flex-wrap gap-1{% endif %}">{% for label in card_labels|slice:":3" %}<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium border whitespace-nowrap" style="background-color: {{ label.colour }}20; color: {{ label.colour }}; border-color: {{ label.colour }}40;">{{ label.name }}</span>{% endfor %}{% if card_labels|length > 3 %}<span class="text-[10px] text-gray-500">+{{ card_labels|length|add:"-3" }}</span>{% endif %}</div>{% endif %}{% endwith %}

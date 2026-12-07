@@ -1,0 +1,42 @@
+{% load dropdown_tags %}
+{% comment %}
+Multi-assign picker for ticket detail.
+Context: ticket (TicketDetail with .assignees), available_assignees (list of StaffUserSummary),
+         max_assignees (int).
+Reuses Phase 1's _dropdown.html for the add-picker.
+{% endcomment %}
+<div class="space-y-3">
+  <h2 class="text-sm font-medium text-gray-500 uppercase tracking-wider">Assignees</h2>
+  {% if ticket.assignees %}
+  <div class="flex flex-wrap gap-2">
+    {% for a in ticket.assignees %}
+    <form method="post" action="{% url 'ticket_assign' ref=ticket.reference_number %}" class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-violet-500/10 border border-violet-500/30 text-sm text-violet-200">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="remove">
+      <input type="hidden" name="user_id" value="{{ a.user_id }}">
+      <span class="truncate max-w-[10rem]">{{ a.user_full_name|default:"Unknown" }}</span>
+      <button type="submit" aria-label="Remove {{ a.user_full_name }}" class="text-violet-400 hover:text-violet-200 ml-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500">×</button>
+    </form>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="text-sm text-gray-500 italic">No assignees yet</p>
+  {% endif %}
+
+  {% if ticket.assignees|length >= max_assignees %}
+  <div class="text-xs text-amber-400">Cap reached ({{ ticket.assignees|length }}/{{ max_assignees }})</div>
+  {% else %}
+  <form method="post" action="{% url 'ticket_assign' ref=ticket.reference_number %}" class="flex items-end gap-2">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="add">
+    <div class="flex-1">
+      <label for="add-assignee-select" class="sr-only">Add assignee</label>
+      {% include "partials/_dropdown.html" with name="user_id" id="add-assignee-select" choices=available_assignees|to_choices:"id,full_name" selected="" placeholder="Select staff..." width_class="w-full" %}
+    </div>
+    <button type="submit"
+            class="px-3 py-2 text-sm font-medium rounded-lg bg-violet-600/20 text-violet-300 border border-violet-500/30 hover:bg-violet-600/30 transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500">
+      Add
+    </button>
+  </form>
+  {% endif %}
+</div>
